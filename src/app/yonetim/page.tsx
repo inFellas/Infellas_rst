@@ -61,7 +61,7 @@ export default async function Page() {
       )}
       <section>
         <h2 className="mb-3">{t("Toplamlar ve yeni kayıtlar", "Totals and new records")}</h2>
-        <div className="overflow-x-auto"><table className="w-full min-w-[38rem]">
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={t("Toplamlar ve yeni kayıtlar", "Totals and new records")}><table className="w-full min-w-[38rem]">
           <thead className="border-b border-line text-[0.88rem] text-ink-2"><tr><th className="py-2 text-left font-medium" scope="col"><span className="sr-only">{t("Tür", "Kind")}</span></th>{[t("Toplam", "Total"), t("Son 7 gün", "Last 7 days"), t("Son 30 gün", "Last 30 days"), t("Son 12 hafta", "Last 12 weeks")].map((h) => <th key={h} scope="col" className="px-3 py-2 text-right font-medium">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-line border-b border-line">{KINDS.map(([k, label]) => { const c = x.counts[k]; return <tr key={k}><th scope="row" className="py-3 text-left font-medium">{pick(label, lang)}</th><td className="px-3 py-3 text-right text-lg font-semibold">{n(c.total)}</td><Period now={c.d7} before={c.d7p} /><Period now={c.d30} before={c.d30p} /><Period now={c.w12} before={c.w12p} /></tr>; })}</tbody>
         </table></div>

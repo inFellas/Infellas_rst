@@ -74,9 +74,8 @@ export function Header({ viewer, notes, unread, avatar }: {
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
           <button type="button" className={`icon-btn text-[0.86rem] font-bold ${glass}`} lang={lang === "tr" ? "en" : "tr"}
-            aria-label={lang === "tr" ? "Switch to English" : "Türkçeye geç"}
             onClick={() => start(async () => { await setLang(lang === "tr" ? "en" : "tr"); router.refresh(); })}>
-            {lang === "tr" ? "EN" : "TR"}
+            {lang === "tr" ? "EN" : "TR"}<span className="sr-only">, {lang === "tr" ? "Switch to English" : "Türkçeye geç"}</span>
           </button>
           {viewer ? (
             <>
@@ -112,7 +111,7 @@ export function Header({ viewer, notes, unread, avatar }: {
                 )}
               </div>
               <div ref={accountRef} className="relative">
-                <button type="button" className="flex size-10 items-center justify-center rounded-full" aria-expanded={accountOpen} aria-label={t("Hesap menüsü", "Account menu")} onClick={() => setAccount(!accountOpen)}>{avatar}</button>
+                <button type="button" className="flex size-10 items-center justify-center rounded-full" aria-expanded={accountOpen} onClick={() => setAccount(!accountOpen)}>{avatar}<span className="sr-only">{t("Hesap menüsü", "Account menu")}</span></button>
                 {accountOpen && (
                   <div className={`${panel} w-56 overflow-hidden py-1.5`}>
                     <p className="truncate px-4 pt-1.5 pb-2 font-semibold">{viewer.full_name}</p>
