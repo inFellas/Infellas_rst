@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const s = await db();
   const page = pageOf(q), past = one(q, "gecmis") === "1", until = one(q, "sure");
   let query = s.rpc("search_opportunities", { q: one(q, "ara") }, { count: "exact" })
-    .select("id, slug, name, organization, kind, city, summary, summary_en, deadline, rolling").eq("published", true);
+    .select("id, slug, name, organization, kind, city, summary, summary_en, deadline, rolling, checked_on").eq("published", true);
   if (one(q, "tur")) query = query.eq("kind", one(q, "tur"));
   if (one(q, "asama")) query = query.contains("stages", [one(q, "asama")]);
   if (one(q, "sehir")) query = query.eq("city", one(q, "sehir"));
@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
 
   return (
     <div className="wrap pt-10">
-      <PageHead title={t("Fırsatlar", "Opportunities")} about={t("Bilgiler kurumların resmî sitelerinden alınır. Başvurmadan önce resmî sayfayı kontrol et.", "Details come from official sites. Check the official page before you apply.")}
+      <PageHead title={t("Fırsatlar", "Opportunities")} about={t("“Doğrulanmalı” yazan bilgiler henüz resmî sayfadan kontrol edilmedi. Başvurmadan önce resmî sayfaya bak.", "Details marked “to be verified” have not been checked on the official page yet. Check it before you apply.")}
         action={<Link className="btn" href="/etkinlikler/">{t("Etkinliklere bak", "See events")}</Link>} />
       <FilterForm className="mb-6 grid grid-cols-2 gap-2.5 lg:grid-cols-[1.6fr_repeat(4,1fr)_auto]">
         <input type="search" name="ara" defaultValue={one(q, "ara")} className="field col-span-2 lg:col-span-1" aria-label={t("Fırsat ara", "Search opportunities")} placeholder={t("Ad, kurum veya şehir ara", "Search name, organisation or city")} />

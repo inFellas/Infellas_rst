@@ -1,6 +1,6 @@
 -- First opportunities, gathered on 29 December 2026 from search results limited to each organisation's own site.
--- Anything not found there is left empty, and the site shows it as "to be verified".
--- checked_on stays empty until an admin opens the official page and confirms it.
+-- The official pages themselves could not be opened, so checked_on is empty and the site marks every
+-- field "to be verified" until an admin confirms it there. Fields not found at all are left empty.
 insert into public.opportunities (name, organization, kind, summary, summary_en, conditions, conditions_en, support, support_en, key_dates, key_dates_en, deadline, stages, city, url) values
   ('İnsansız Deniz Aracı Yarışması 2027', 'TEKNOFEST', 'yarisma', 'TEKNOFEST Mavi Vatan kapsamında, takımların geliştirdiği insansız deniz aracının nokta takip ve kamikaze angajman görevlerini yerine getirdiği yarışma.', 'A TEKNOFEST Mavi Vatan competition in which teams'' unmanned surface vessels perform point-tracking and kamikaze engagement tasks.', 'Ön lisans, lisans, yüksek lisans veya doktora öğrencileri. Takım en az 3, en fazla 15 kişi.', 'Associate, bachelor''s, master''s or doctoral students. Teams of 3 to 15 people.', null, null, 'Teknik yeterlilik raporu: 5 Şubat 2027
 Kritik tasarım raporu ve simülasyon videosu: 26 Mart 2027

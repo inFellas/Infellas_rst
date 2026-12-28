@@ -12,22 +12,23 @@ export async function generateMetadata() { const { t } = await getT(); return { 
 export default async function Page() {
   const viewer = await requireViewer("/calisma-alani/");
   const [{ t, lang }, s] = await Promise.all([getT(), db()]);
-  const cols = "id, slug, name, tagline, logo_path, opportunity:opportunities(slug, name, deadline)";
+  const cols = "id, slug, name, tagline, logo_path, opportunity:opportunities(slug, name, deadline, checked_on)";
   const [own, teams, mine, incoming, saved, events] = await Promise.all([
     s.from("startups").select(cols).eq("owner_id", viewer.id).order("created_at"),
     s.from("startup_members").select(`role_title, startup:startups(${cols})`).eq("user_id", viewer.id).order("joined_at"),
     s.from("applications").select("id, status, created_at, ended_at, roles(title), startups(name, logo_path)").eq("applicant_id", viewer.id).order("created_at", { ascending: false }).limit(5),
     s.from("applications").select("id, status, created_at, ended_at, roles(title), startups!inner(name, logo_path, owner_id), applicant:profiles(username, full_name, avatar_path)").eq("startups.owner_id", viewer.id).eq("status", "pending").order("created_at", { ascending: false }).limit(5),
-    s.from("saved_opportunities").select("opportunity:opportunities(id, slug, name, organization, kind, city, summary, summary_en, deadline, rolling)").order("created_at", { ascending: false }).limit(20),
+    s.from("saved_opportunities").select("opportunity:opportunities(id, slug, name, organization, kind, city, summary, summary_en, deadline, rolling, checked_on)").order("created_at", { ascending: false }).limit(20),
     s.from("event_attendees").select("event:events!inner(slug, name, starts_at)").gte("event.starts_at", `${today()}T00:00:00+03:00`),
   ]);
   const all = [...(own.data ?? []).map((x) => ({ ...x, role: t("Kurucu", "Founder") })), ...(teams.data ?? []).flatMap((m) => (m.startup ? [{ ...m.startup, role: m.role_title }] : []))];
   const dates = all.length ? (await s.from("workspace_items").select("title, due_on, startup:startups(slug, name)").eq("kind", "date").in("startup_id", all.map((x) => x.id)).gte("due_on", today()).order("due_on").limit(20)).data ?? [] : [];
   const opportunities = (saved.data ?? []).flatMap((x) => x.opportunity ?? []);
+  const due = (checked: string | null) => (checked ? t("son başvuru", "deadline") : t("son başvuru, doğrulanmalı", "deadline, to be verified"));
   const upcoming = [
     ...dates.map((d) => ({ at: d.due_on!, title: d.title!, from: d.startup?.name ?? "", href: `/calisma-alani/${d.startup?.slug}/takvim/` })),
-    ...all.flatMap((x) => (x.opportunity?.deadline && x.opportunity.deadline >= today() ? [{ at: x.opportunity.deadline, title: x.opportunity.name, from: t("son başvuru", "deadline"), href: `/firsatlar/${x.opportunity.slug}/` }] : [])),
-    ...opportunities.flatMap((o) => (o.deadline && o.deadline >= today() ? [{ at: o.deadline, title: o.name, from: t("son başvuru", "deadline"), href: `/firsatlar/${o.slug}/` }] : [])),
+    ...all.flatMap((x) => (x.opportunity?.deadline && x.opportunity.deadline >= today() ? [{ at: x.opportunity.deadline, title: x.opportunity.name, from: due(x.opportunity.checked_on), href: `/firsatlar/${x.opportunity.slug}/` }] : [])),
+    ...opportunities.flatMap((o) => (o.deadline && o.deadline >= today() ? [{ at: o.deadline, title: o.name, from: due(o.checked_on), href: `/firsatlar/${o.slug}/` }] : [])),
     ...(events.data ?? []).flatMap((e) => (e.event ? [{ at: new Date(Date.parse(e.event.starts_at) + 3 * 36e5).toISOString().slice(0, 10), title: e.event.name, from: t("etkinlik", "event"), href: `/etkinlikler/${e.event.slug}/` }] : [])),
   ].filter((x, i, a) => a.findIndex((y) => y.href === x.href && y.title === x.title && y.at === x.at) === i).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 10);
 

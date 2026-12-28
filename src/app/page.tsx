@@ -14,7 +14,7 @@ const Head = ({ title, href, more }: { title: string; href: string; more: string
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const [{ t }, s, q] = await Promise.all([getT(), db(), searchParams]);
   const [closing, startups, roles, topics, events] = await Promise.all([
-    s.from("opportunities").select("id, slug, name, organization, deadline, rolling").eq("published", true).gte("deadline", today()).order("deadline").limit(6).then((r) => r.data ?? []),
+    s.from("opportunities").select("id, slug, name, organization, deadline, rolling, checked_on").eq("published", true).gte("deadline", today()).order("deadline").limit(6).then((r) => r.data ?? []),
     s.from("startups").select("id, slug, name, tagline, field, stage, city, logo_path, roles(slug, title, is_open)").order("created_at", { ascending: false }).limit(5).then((r) => r.data ?? []),
     s.from("roles").select("id, slug, title, kind, skills, work_mode, is_open, startups(name, slug, city, logo_path, tagline)").eq("is_open", true).order("created_at", { ascending: false }).limit(5).then((r) => r.data ?? []),
     s.from("topics").select(TOPIC_COLUMNS).order("last_post_at", { ascending: false }).limit(8).then((r) => r.data ?? []),
@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
               <ul className="space-y-5">{closing.map((o, i) => (
                 <li key={o.id} className="relative">
                   <p className="mb-2 leading-snug"><Link href={`/firsatlar/${o.slug}/`} className="title-link after:absolute after:inset-0">{o.name}</Link> <span className="text-[0.88rem] text-ink-3">{o.organization}</span></p>
-                  <Deadline deadline={o.deadline} rolling={o.rolling} order={i} big />
+                  <Deadline deadline={o.deadline} rolling={o.rolling} checked={o.checked_on} order={i} big />
                 </li>
               ))}</ul>
             </section>

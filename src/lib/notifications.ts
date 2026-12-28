@@ -19,7 +19,7 @@ export function noteText(n: Note, lang: Lang) {
     case "update": return t(`${d.startup} yeni bir güncelleme paylaştı`, `${d.startup} posted an update`);
     case "reply": return t(`${actor}, "${d.topic}" konusunu yanıtladı`, `${actor} replied to "${d.topic}"`);
     case "mention": return t(`${actor}, "${d.topic}" konusunda senden bahsetti`, `${actor} mentioned you in "${d.topic}"`);
-    case "deadline": return t(`${d.opportunity} için son tarih yaklaşıyor: ${fmtDate(d.deadline, "tr")}`, `${d.opportunity} closes on ${fmtDate(d.deadline, "en")}`);
+    case "deadline": return t(`${d.opportunity} için son tarih yaklaşıyor: ${fmtDate(d.deadline, "tr")}${d.checked ? "" : " (doğrulanmalı)"}`, `${d.opportunity} closes on ${fmtDate(d.deadline, "en")}${d.checked ? "" : " (to be verified)"}`);
     default: return t("Yeni bildirim", "New notification");
   }
 }

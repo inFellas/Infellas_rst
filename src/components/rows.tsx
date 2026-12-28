@@ -5,15 +5,21 @@ import { pick } from "@/lib/lang";
 import { FIELDS, OPPORTUNITY_KINDS, ROLE_KINDS, STAGES, WORK_MODES } from "@/lib/options";
 import { StartupLogo } from "./ui";
 
+/** Shown beside anything about an opportunity that nobody has checked on the official page yet. */
+export async function Unverified() {
+  const { t } = await getT();
+  return <span className="tag tag-warn align-middle">{t("Doğrulanmalı", "To be verified")}</span>;
+}
+
 /**
  * The logo's letter "i" laid on its side: the dot is today, the stroke is the time left.
  * The longer the stroke, the more days until the deadline.
  */
-export async function Deadline({ deadline, rolling, order = 0, big }: { deadline: string | null; rolling: boolean; order?: number; big?: boolean }) {
+export async function Deadline({ deadline, rolling, checked, order = 0, big }: { deadline: string | null; rolling: boolean; checked: string | null; order?: number; big?: boolean }) {
   const { lang, t } = await getT();
   const days = deadline ? daysUntil(deadline) : null;
   const words = rolling ? t("Sürekli açık", "Always open")
-    : days === null ? t("Son tarih: Doğrulanmalı", "Deadline: to be verified")
+    : days === null ? t("Son tarih:", "Deadline:")
     : days < 0 ? t("Süresi geçti", "Closed")
     : days === 0 ? t("Bugün son gün", "Closes today")
     : t(`${days} gün kaldı`, `${days} ${days === 1 ? "day" : "days"} left`);
@@ -33,14 +39,15 @@ export async function Deadline({ deadline, rolling, order = 0, big }: { deadline
       <p className={`text-[0.88rem] ${rolling || live ? "mt-1.5" : ""}`}>
         <span className={live && days <= 7 ? "font-semibold text-nar" : "font-medium"}>{words}</span>
         {deadline && <span className="text-ink-3"> {fmtDate(deadline, lang, true)}</span>}
+        {(!checked || (!rolling && !deadline)) && <> <Unverified /></>}
       </p>
     </div>
   );
 }
 
-export type OpportunityItem = { slug: string; name: string; organization: string; kind: string; city: string | null; summary: string | null; summary_en: string | null; deadline: string | null; rolling: boolean };
+export type OpportunityItem = { slug: string; name: string; organization: string; kind: string; city: string | null; summary: string | null; summary_en: string | null; deadline: string | null; rolling: boolean; checked_on: string | null };
 export async function OpportunityRow({ o, order }: { o: OpportunityItem; order?: number }) {
-  const { lang } = await getT();
+  const { lang, t } = await getT();
   const about = (lang === "en" && o.summary_en) || o.summary;
   return (
     <li className="grid gap-x-10 gap-y-3 py-5 sm:grid-cols-[1fr_15rem]">
@@ -48,9 +55,12 @@ export async function OpportunityRow({ o, order }: { o: OpportunityItem; order?:
         <Link href={`/firsatlar/${o.slug}/`} className="title-link text-[1.06rem]">{o.name}</Link>
         <p className="meta">{o.organization}{o.city && `, ${o.city}`}</p>
         {about && <p className="mt-1.5 line-clamp-2 max-w-[68ch] text-ink-2">{about}</p>}
-        <span className="tag mt-2">{pick(OPPORTUNITY_KINDS[o.kind as keyof typeof OPPORTUNITY_KINDS], lang)}</span>
+        <p className="mt-2 flex flex-wrap gap-1.5">
+          <span className="tag">{pick(OPPORTUNITY_KINDS[o.kind as keyof typeof OPPORTUNITY_KINDS], lang)}</span>
+          {!o.checked_on && <span className="tag tag-warn">{t("Bilgiler doğrulanmalı", "Details to be verified")}</span>}
+        </p>
       </div>
-      <div className="sm:pt-2"><Deadline deadline={o.deadline} rolling={o.rolling} order={order} /></div>
+      <div className="sm:pt-2"><Deadline deadline={o.deadline} rolling={o.rolling} checked={o.checked_on} order={order} /></div>
     </li>
   );
 }

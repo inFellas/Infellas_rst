@@ -5,7 +5,7 @@ import { cache } from "react";
 import { Bookmark, ExternalLink } from "lucide-react";
 import { reportOpportunity, toggleSaved } from "@/app/actions/content";
 import { ActionButton, ActionForm, Reveal } from "@/components/form";
-import { Deadline, StartupRow } from "@/components/rows";
+import { Deadline, StartupRow, Unverified } from "@/components/rows";
 import { daysUntil, fmtDate, host } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
@@ -19,7 +19,8 @@ const load = cache(async (slug: string) => (await (await db()).from("opportuniti
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const o = await load((await params).slug);
   if (!o) return {};
-  const description = o.summary ?? o.organization;
+  const { t } = await getT();
+  const description = `${o.summary ?? o.organization}${o.checked_on ? "" : t(" (Bilgiler doğrulanmalı)", " (Details to be verified)")}`;
   return { title: o.name, description, openGraph: { title: o.name, description } };
 }
 
@@ -32,7 +33,9 @@ export default async function Page({ params }: Props) {
     s.from("startups").select("id, slug, name, tagline, field, stage, city, logo_path, roles!inner(slug, title, is_open)").eq("opportunity_id", o.id).eq("roles.is_open", true).order("created_at", { ascending: false }).limit(20).then((r) => r.data ?? []),
   ]);
   const path = `/firsatlar/${o.slug}/`;
-  const unknown = <span className="tag tag-warn">{t("Doğrulanmalı", "To be verified")}</span>;
+  const unknown = <Unverified />;
+  // Until an admin confirms the official page, what we did find is marked as well.
+  const mark = !o.checked_on && <> <Unverified /></>;
   const en = lang === "en";
   const sections: [string, string | null][] = [
     [t("Başvuru koşulları", "Who can apply"), (en && o.conditions_en) || o.conditions],
@@ -47,9 +50,9 @@ export default async function Page({ params }: Props) {
         <p className="text-ink-2">{o.organization}</p>
         <h1 className="mt-1">{o.name}</h1>
         {!o.published && <p className="notice mt-4 bg-warn-wash text-warn">{t("Bu fırsat yayında değil. Yalnızca yöneticiler görür.", "This opportunity is unpublished. Only admins see it.")}</p>}
-        {((en && o.summary_en) || o.summary) && <p className="prose-text mt-4 text-[1.06rem] text-ink-2">{(en && o.summary_en) || o.summary}</p>}
+        {((en && o.summary_en) || o.summary) && <p className="prose-text mt-4 text-[1.06rem] text-ink-2">{(en && o.summary_en) || o.summary}{mark}</p>}
         {sections.map(([title, body]) => (
-          <section key={title} className="mt-8"><h2>{title}</h2><div className="prose-text mt-2">{body ?? unknown}</div></section>
+          <section key={title} className="mt-8"><h2>{title}{body && mark}</h2><div className="prose-text mt-2">{body ?? unknown}</div></section>
         ))}
         {startups.length > 0 && (
           <section className="mt-12">
@@ -59,7 +62,7 @@ export default async function Page({ params }: Props) {
         )}
       </article>
       <aside className="lg:pt-8">
-        <Deadline deadline={o.deadline} rolling={o.rolling} big />
+        <Deadline deadline={o.deadline} rolling={o.rolling} checked={o.checked_on} big />
         <a href={o.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-5 w-full">{closed ? t("Resmî sayfaya git", "Go to the official page") : t("Resmî sayfada başvur", "Apply on the official page")}<ExternalLink size={16} aria-hidden="true" /></a>
         <p className="hint text-center">{host(o.url)}</p>
         <div className="mt-3">
@@ -69,8 +72,8 @@ export default async function Page({ params }: Props) {
         </div>
         <dl className="mt-6 space-y-3 border-t border-line pt-5 text-[0.93rem] [&_dt]:text-ink-3">
           <div><dt>{t("Tür", "Type")}</dt><dd>{pick(OPPORTUNITY_KINDS[o.kind as keyof typeof OPPORTUNITY_KINDS], lang)}</dd></div>
-          <div><dt>{t("Uygun aşama", "Suitable stage")}</dt><dd>{o.stages.length ? o.stages.map((x) => pick(STAGES[x as keyof typeof STAGES], lang)).join(", ") : unknown}</dd></div>
-          <div><dt>{t("Şehir", "City")}</dt><dd>{o.city ?? unknown}</dd></div>
+          <div><dt>{t("Uygun aşama", "Suitable stage")}</dt><dd>{o.stages.length ? o.stages.map((x) => pick(STAGES[x as keyof typeof STAGES], lang)).join(", ") : unknown}{o.stages.length > 0 && mark}</dd></div>
+          <div><dt>{t("Şehir", "City")}</dt><dd>{o.city ?? unknown}{o.city && mark}</dd></div>
           <div><dt>{t("Son kontrol", "Last checked")}</dt><dd>{o.checked_on ? fmtDate(o.checked_on, lang) : unknown}</dd></div>
         </dl>
         <div className="mt-5">

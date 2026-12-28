@@ -627,10 +627,10 @@ begin
     where o.id = s.opportunity_id and o.published
       and o.deadline between private.today() and private.today() + 7
       and s.reminded_for is distinct from o.deadline
-    returning s.user_id, o.id, o.slug, o.name, o.deadline
+    returning s.user_id, o.id, o.slug, o.name, o.deadline, o.checked_on
   loop
     perform private.notify(r.user_id, 'deadline', r.id::text, '/firsatlar/' || r.slug || '/',
-      jsonb_build_object('opportunity', r.name, 'deadline', r.deadline));
+      jsonb_build_object('opportunity', r.name, 'deadline', r.deadline, 'checked', r.checked_on is not null));
   end loop;
 end $$;
 

@@ -33,4 +33,4 @@ Dokümanda açık bırakılan veya uygulanırken seçilmesi gereken noktalar.
 
 **Fırsatlar**
 - Kayıtlı fırsat için son tarihe 7 gün kala bildirim gider.
-- İlk 12 fırsat kurumların kendi sitelerindeki arama sonuçlarından derlendi. Bulunamayan alan boş bırakıldı ve sitede "Doğrulanmalı" yazar. "Son kontrol" tarihi de boştur: yönetici resmî sayfayı açıp bakınca panelden "Bugün kontrol ettim" der.
+- İlk 12 fırsat kurumların kendi sitelerindeki arama sonuçlarından derlendi. Resmî sayfalar açılamadığı için kontrol edilene kadar bütün alanlarda (bulunanlar dâhil), listelerde ve hatırlatmalarda "Doğrulanmalı" yazar. "Son kontrol" tarihi de boştur: yönetici resmî sayfayı açıp bakınca panelden "Bugün kontrol ettim" der; dolu alanlardaki işaret o zaman kalkar, boş alanlardaki kalır.

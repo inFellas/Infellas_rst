@@ -35,7 +35,7 @@ export default async function Page({ params }: Props) {
     s.from("startup_members").select(`startup:startups(${card})`).eq("user_id", p.id).then((r) => (r.data ?? []).flatMap((x) => x.startup ?? [])),
     s.from("topics").select(TOPIC_COLUMNS).eq("author_id", p.id).order("created_at", { ascending: false }).limit(10).then((r) => r.data ?? []),
     me ? s.from("follows").select(`startup:startups(${card})`).order("created_at", { ascending: false }).then((r) => (r.data ?? []).flatMap((x) => x.startup ?? [])) : [],
-    me ? s.from("saved_opportunities").select("opportunity:opportunities(id, slug, name, organization, kind, city, summary, summary_en, deadline, rolling)").order("created_at", { ascending: false }).then((r) => (r.data ?? []).flatMap((x) => x.opportunity ?? [])) : [],
+    me ? s.from("saved_opportunities").select("opportunity:opportunities(id, slug, name, organization, kind, city, summary, summary_en, deadline, rolling, checked_on)").order("created_at", { ascending: false }).then((r) => (r.data ?? []).flatMap((x) => x.opportunity ?? [])) : [],
   ]);
   const d = p.profile_details, m = p.profile_member_details, l = p.profile_links, f = p.forum_stats;
   const badges = f ? BADGES.filter((b) => b.earned(f)) : [];
