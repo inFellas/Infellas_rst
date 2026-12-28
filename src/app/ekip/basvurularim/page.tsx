@@ -1,0 +1,28 @@
+import Link from "next/link";
+import { ApplicationRow } from "@/components/application-row";
+import { TeamTabs } from "@/components/team-tabs";
+import { Empty, LoadError, Pager, pageOf, type Query } from "@/components/ui";
+import { getT } from "@/lib/i18n";
+import { PAGE_SIZE } from "@/lib/options";
+import { db } from "@/lib/supabase/server";
+import { requireViewer } from "@/lib/viewer";
+
+export async function generateMetadata() { const { t } = await getT(); return { title: t("Başvurularım", "My applications") }; }
+
+export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
+  const q = await searchParams;
+  const viewer = await requireViewer("/ekip/basvurularim/");
+  const { t } = await getT();
+  const page = pageOf(q);
+  const { data, count, error } = await (await db()).from("applications")
+    .select("id, status, created_at, ended_at, roles(title), startups(name, logo_path)", { count: "exact" })
+    .eq("applicant_id", viewer.id).order("created_at", { ascending: false }).range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  return (
+    <div className="wrap pt-10">
+      <TeamTabs at="mine" />
+      {error ? <LoadError /> : data.length ? (
+        <><ul className="rows">{data.map((a) => <ApplicationRow key={a.id} a={a} />)}</ul><Pager query={q} total={count ?? 0} size={PAGE_SIZE} /></>
+      ) : <Empty title={t("Henüz başvurmadın", "You have not applied yet")}><Link className="link" href="/ekip/">{t("Açık rollere bak", "See open roles")}</Link></Empty>}
+    </div>
+  );
+}

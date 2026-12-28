@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { FilterForm } from "@/components/form";
+import { OpportunityRow } from "@/components/rows";
+import { Empty, LoadError, one, Options, PageHead, Pager, pageOf, type Query } from "@/components/ui";
+import { distinct } from "@/lib/cities";
+import { today } from "@/lib/format";
+import { getT } from "@/lib/i18n";
+import { OPPORTUNITY_KINDS, PAGE_SIZE, STAGES } from "@/lib/options";
+import { db } from "@/lib/supabase/server";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t("Fırsatlar", "Opportunities"), description: t("Yarışma, hibe, kuluçka ve teknoparklar; son başvuru tarihine göre.", "Competitions, grants, incubators and technology parks, by deadline.") };
+}
+
+export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
+  const q = await searchParams;
+  const { t, lang } = await getT();
+  const s = await db();
+  const page = pageOf(q), past = one(q, "gecmis") === "1", until = one(q, "sure");
+  let query = s.rpc("search_opportunities", { q: one(q, "ara") }, { count: "exact" })
+    .select("id, slug, name, organization, kind, city, summary, summary_en, deadline, rolling").eq("published", true);
+  if (one(q, "tur")) query = query.eq("kind", one(q, "tur"));
+  if (one(q, "asama")) query = query.contains("stages", [one(q, "asama")]);
+  if (one(q, "sehir")) query = query.eq("city", one(q, "sehir"));
+  if (past) query = query.lt("deadline", today());
+  else if (until === "acik") query = query.eq("rolling", true);
+  else if (/^\d+$/.test(until)) {
+    const end = new Date(Date.parse(today()) + Number(until) * 864e5).toISOString().slice(0, 10);
+    query = query.gte("deadline", today()).lte("deadline", end);
+  } else query = query.or(`deadline.gte.${today()},deadline.is.null`);
+  const [{ data, count, error }, cities] = await Promise.all([
+    query.order("deadline", { ascending: !past, nullsFirst: false }).order("rolling", { ascending: false }).order("name").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
+    s.from("opportunities").select("city").eq("published", true).not("city", "is", null).then((r) => distinct(r.data)),
+  ]);
+  const filtered = Object.keys(q).length > 0;
+
+  return (
+    <div className="wrap pt-10">
+      <PageHead title={t("Fırsatlar", "Opportunities")} about={t("Bilgiler kurumların resmî sitelerinden alınır. Başvurmadan önce resmî sayfayı kontrol et.", "Details come from official sites. Check the official page before you apply.")}
+        action={<Link className="btn" href="/etkinlikler/">{t("Etkinliklere bak", "See events")}</Link>} />
+      <FilterForm className="mb-6 grid grid-cols-2 gap-2.5 lg:grid-cols-[1.6fr_repeat(4,1fr)_auto]">
+        <input type="search" name="ara" defaultValue={one(q, "ara")} className="field col-span-2 lg:col-span-1" aria-label={t("Fırsat ara", "Search opportunities")} placeholder={t("Ad, kurum veya şehir ara", "Search name, organisation or city")} />
+        <select name="tur" defaultValue={one(q, "tur")} className="field" aria-label={t("Tür", "Type")}><option value="">{t("Tüm türler", "All types")}</option><Options from={OPPORTUNITY_KINDS} lang={lang} /></select>
+        <select name="asama" defaultValue={one(q, "asama")} className="field" aria-label={t("Aşama", "Stage")}><option value="">{t("Tüm aşamalar", "All stages")}</option><Options from={STAGES} lang={lang} /></select>
+        <select name="sehir" defaultValue={one(q, "sehir")} className="field" aria-label={t("Şehir", "City")}><option value="">{t("Tüm şehirler", "All cities")}</option>{cities.map((c) => <option key={c}>{c}</option>)}</select>
+        <select name="sure" defaultValue={until} className="field" aria-label={t("Son tarih", "Deadline")}>
+          <option value="">{t("Tüm tarihler", "Any deadline")}</option>
+          <option value="7">{t("7 gün içinde", "Within 7 days")}</option><option value="30">{t("30 gün içinde", "Within 30 days")}</option><option value="90">{t("90 gün içinde", "Within 90 days")}</option>
+          <option value="acik">{t("Sürekli açık", "Always open")}</option>
+        </select>
+        <label className="flex items-center gap-2 text-[0.92rem]"><input type="checkbox" name="gecmis" value="1" defaultChecked={past} className="size-4.5 accent-accent" />{t("Geçmişi göster", "Show past")}</label>
+      </FilterForm>
+      {error ? <LoadError /> : data.length ? (
+        <>
+          <ul className="rows">{data.map((o, i) => <OpportunityRow key={o.id} o={o} order={i} />)}</ul>
+          <Pager query={q} total={count ?? 0} size={PAGE_SIZE} />
+        </>
+      ) : (
+        <Empty title={filtered ? t("Bu filtrelere uyan fırsat yok", "No opportunity matches these filters") : t("Şu an açık fırsat yok", "No open opportunities right now")}>
+          {filtered ? <Link className="link" href="/firsatlar/">{t("Filtreleri temizle", "Clear the filters")}</Link> : <Link className="link" href="/firsatlar/?gecmis=1">{t("Geçmiş fırsatlara bak", "See past opportunities")}</Link>}
+        </Empty>
+      )}
+    </div>
+  );
+}
