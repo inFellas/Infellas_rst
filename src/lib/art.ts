@@ -1,5 +1,8 @@
 import type { FIELDS, OPPORTUNITY_KINDS } from "./options";
 
+/** Shown when a page is shared and has no picture of its own. */
+export const SHARE_IMAGE = "/art/og.jpg";
+
 /** Rendered pipe walls in public/art, and the flat colour each one fades into. */
 export const WALLS = { cobalt: "#1628a4", navy: "#0a1140", turq: "#0a7a77", mercan: "#b92d13" } as const;
 export type Wall = keyof typeof WALLS;

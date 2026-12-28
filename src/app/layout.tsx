@@ -6,6 +6,7 @@ import { LangProvider } from "@/components/i18n";
 import { Live } from "@/components/live";
 import { Wordmark } from "@/components/logo";
 import { Avatar } from "@/components/ui";
+import { SHARE_IMAGE } from "@/lib/art";
 import { siteUrl } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { db } from "@/lib/supabase/server";
@@ -24,7 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteUrl()),
     title: { default: `Infellas: ${t("fırsatlar, ekip ve çalışma alanı", "opportunities, teams and workspace")}`, template: "%s | Infellas" },
     description,
-    openGraph: { siteName: "Infellas", type: "website", locale: lang === "tr" ? "tr_TR" : "en_US" },
+    openGraph: { siteName: "Infellas", type: "website", locale: lang === "tr" ? "tr_TR" : "en_US", images: [SHARE_IMAGE] },
+    twitter: { card: "summary_large_image" },
   };
 }
 

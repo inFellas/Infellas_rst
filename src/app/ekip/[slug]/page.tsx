@@ -8,7 +8,7 @@ import { Check } from "@/components/fields";
 import { Band } from "@/components/art/art";
 import { ActionForm } from "@/components/form";
 import { StartupLogo } from "@/components/ui";
-import { FIELD_ART } from "@/lib/art";
+import { FIELD_ART, SHARE_IMAGE } from "@/lib/art";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
 import { ROLE_KINDS, STAGES, WORK_MODES } from "@/lib/options";
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await load((await params).slug);
   if (!r?.startups) return {};
   const title = `${r.title}, ${r.startups.name}`, description = r.description.slice(0, 160);
-  return { title, description, openGraph: { title, description } };
+  return { title, description, openGraph: { title, description, images: [SHARE_IMAGE] } };
 }
 
 export default async function Page({ params }: Props) {

@@ -23,7 +23,9 @@ export function ActionForm({ action, children, className, reset, onDone, label }
   useEffect(() => { if (result?.error) alert.current?.scrollIntoView({ block: "nearest" }); }, [result]);
 
   return (
+    // Should someone press the button before the scripts arrive, "post" keeps what they typed out of the address bar.
     <form
+      method="post"
       aria-label={label}
       onSubmit={(e) => {
         e.preventDefault();

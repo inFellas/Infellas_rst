@@ -7,7 +7,7 @@ import { reportOpportunity, toggleSaved } from "@/app/actions/content";
 import { ActionButton, ActionForm, Reveal } from "@/components/form";
 import { Band } from "@/components/art/art";
 import { DaysLeft, Deadline, StartupRow, Unverified } from "@/components/rows";
-import { opportunityArt } from "@/lib/art";
+import { opportunityArt, SHARE_IMAGE } from "@/lib/art";
 import { daysUntil, fmtDate, host } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!o) return {};
   const { t } = await getT();
   const description = `${o.summary ?? o.organization}${o.checked_on ? "" : t(" (Bilgiler doğrulanmalı)", " (Details to be verified)")}`;
-  return { title: o.name, description, openGraph: { title: o.name, description } };
+  return { title: o.name, description, openGraph: { title: o.name, description, images: [SHARE_IMAGE] } };
 }
 
 export default async function Page({ params }: Props) {

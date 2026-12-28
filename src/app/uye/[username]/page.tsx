@@ -7,7 +7,7 @@ import { ReportButton } from "@/components/report";
 import { OpportunityRow, StartupRow } from "@/components/rows";
 import { TOPIC_COLUMNS, TopicRow } from "@/components/topic-list";
 import { Avatar, Empty } from "@/components/ui";
-import { wallOf } from "@/lib/art";
+import { SHARE_IMAGE, wallOf } from "@/lib/art";
 import { fmtDate, fmtNumber, host, imageUrl } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await load((await params).username);
   if (!p) return {};
   const description = p.profile_details?.title ?? p.profile_details?.bio?.slice(0, 160) ?? `@${p.username}`;
-  return { title: p.full_name, description, openGraph: { title: p.full_name, description, type: "profile", images: p.avatar_path ? [imageUrl(p.avatar_path)] : undefined } };
+  return { title: p.full_name, description, openGraph: { title: p.full_name, description, type: "profile", images: p.avatar_path ? [imageUrl(p.avatar_path)] : [SHARE_IMAGE] } };
 }
 
 export default async function Page({ params }: Props) {

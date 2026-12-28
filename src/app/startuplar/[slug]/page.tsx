@@ -9,7 +9,7 @@ import { PostItem } from "@/components/post-item";
 import { ReportButton } from "@/components/report";
 import { RoleForm } from "@/components/role-form";
 import { Avatar, one, Pager, pageOf, PersonLink, StartupLogo, type Query } from "@/components/ui";
-import { FIELD_ART } from "@/lib/art";
+import { FIELD_ART, SHARE_IMAGE } from "@/lib/art";
 import { host, imageUrl } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = await load((await params).slug);
   if (!s) return {};
   const image = s.cover_path ?? s.logo_path;
-  return { title: s.name, description: s.tagline, openGraph: { title: s.name, description: s.tagline, images: image ? [imageUrl(image)] : undefined } };
+  return { title: s.name, description: s.tagline, openGraph: { title: s.name, description: s.tagline, images: image ? [imageUrl(image)] : [SHARE_IMAGE] } };
 }
 
 export default async function Page({ params, searchParams }: Props) {

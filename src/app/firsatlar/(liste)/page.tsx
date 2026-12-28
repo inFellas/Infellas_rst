@@ -50,7 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
           const on = one(q, "tur") === k, n = kinds.filter((x) => x.kind === k).length;
           return (
             <li key={k} className="group relative">
-              <Cover art={KIND_ART[k]} seed={k} iconClass="right-[-6%] bottom-[-18%] h-[118%]" className={`aspect-[5/3] rounded-2xl transition-shadow! ${on ? "ring-4 ring-accent ring-offset-3" : ""}`}>
+              <Cover art={KIND_ART[k]} seed={k} iconClass="right-[-6%] bottom-[-10%] h-[80%] sm:bottom-[-18%] sm:h-[118%]" className={`aspect-[1/1] sm:aspect-[5/3] rounded-2xl transition-shadow! ${on ? "ring-4 ring-accent ring-offset-3" : ""}`}>
                 <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(120deg,rgb(5_8_40/0.6),transparent_65%)]" />
                 <Link href={on ? "/firsatlar/" : `/firsatlar/?tur=${k}`} aria-current={on ? "true" : undefined} className="absolute top-4 left-4 max-w-[9.5rem] text-[1.08rem] leading-tight font-[680] text-white [font-stretch:112%] after:absolute after:-top-4 after:-left-4 after:h-[40rem] after:w-[60rem]">{pick(OPPORTUNITY_KINDS[k], lang)}</Link>
                 <p className="absolute bottom-3.5 left-4 text-[0.9rem] font-semibold text-white">{t(`${n} açık`, `${n} open`)}</p>

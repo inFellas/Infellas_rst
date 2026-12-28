@@ -60,9 +60,8 @@ export type Stage = { destroy: () => void };
 
 /**
  * A floor of glazed pipes with the logo above it. Tiles turn a quarter under the pointer, so the paths keep finding new ways to connect.
- * `still` draws one frame and never moves.
  */
-export function mountStage(canvas: HTMLCanvasElement, { still, onReady }: { still?: boolean; onReady?: () => void }): Stage {
+export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onReady: () => void; onSlow: () => void }): Stage {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -134,10 +133,11 @@ export function mountStage(canvas: HTMLCanvasElement, { still, onReady }: { stil
   scene.add(logo);
 
   // Framing: the logo sits on the right of a wide screen and at the bottom of a tall one.
+  let sharp = 1.75;
   const frame = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, sharp));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const tall = w / h < 1.05;
@@ -177,7 +177,21 @@ export function mountStage(canvas: HTMLCanvasElement, { still, onReady }: { stil
   // Loop: runs only while the stage is on screen.
   let raf = 0, last = 0, clock = 0, idle = 0, shown = true, first = true;
   const lean = new Vector2();
+  // A machine that cannot keep up gets fewer pixels first, and the still picture if that is not enough.
+  let frames = 0, spent = 0, stalls = 0;
+  const paced = (ms: number) => {
+    if (ms > 160 && ++stalls > 2) return false;
+    if (++frames <= 3) return true;
+    spent += ms;
+    if (frames < 13) return true;
+    const mean = spent / 10;
+    frames = 3; spent = 0;
+    if (mean < 30) return true;
+    if (sharp > 1 && mean < 70) { sharp = 1; frame(); return true; }
+    return mean < 45;
+  };
   const draw = (now: number) => {
+    if (last && !paced(now - last)) { raf = 0; onSlow(); return; }
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now; clock += dt; idle -= dt;
     if (idle < 0) { idle = 0.55; const v = tiles[Math.floor(Math.random() * tiles.length)]; turn(v, 0.35); }
@@ -197,16 +211,17 @@ export function mountStage(canvas: HTMLCanvasElement, { still, onReady }: { stil
     headMesh.position.set(headAt.x + lean.x * 0.07, headAt.y + lean.y * 0.05 + Math.abs(Math.sin(hop * Math.PI * 2)) * hop * 0.75, headAt.z);
     camera.position.x = lean.x * 0.35; camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);
-    if (first) { first = false; onReady?.(); }
-    raf = still ? 0 : requestAnimationFrame(draw);
+    if (first) { first = false; onReady(); }
+    raf = requestAnimationFrame(draw);
   };
-  const run = () => { cancelAnimationFrame(raf); raf = 0; if (shown && !document.hidden) { last = 0; raf = requestAnimationFrame(draw); } };
+  const run = () => { cancelAnimationFrame(raf); raf = 0; if (shown && !document.hidden) { last = 0; frames = spent = stalls = 0; raf = requestAnimationFrame(draw); } };
   const seen = new IntersectionObserver(([e]) => { shown = e.isIntersecting; run(); });
   seen.observe(canvas);
-  const sized = new ResizeObserver(() => { frame(); if (still) run(); });
+  const sized = new ResizeObserver(frame);
   sized.observe(canvas);
   document.addEventListener("visibilitychange", run);
-  if (!still) { addEventListener("pointermove", move, { passive: true }); canvas.parentElement?.addEventListener("pointerdown", press); }
+  addEventListener("pointermove", move, { passive: true });
+  canvas.parentElement?.addEventListener("pointerdown", press);
 
   return {
     destroy() {

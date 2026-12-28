@@ -48,7 +48,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
 
   return (
     <>
-      {one(q, "hesap") === "silindi" && <p role="status" className="bg-ok-wash px-4 py-3 text-center text-ok">{t("Hesabın silindi.", "Your account was deleted.")}</p>}
+      {one(q, "hesap") === "silindi" && <p role="status" className="fixed inset-x-4 top-20 z-40 mx-auto w-fit rounded-xl bg-ok-wash px-5 py-3 font-medium text-ok shadow-lg">{t("Hesabın silindi.", "Your account was deleted.")}</p>}
       <section className="on-dark relative isolate -mt-[calc(4.25rem+1px)] flex min-h-[min(100svh,58rem)] overflow-hidden text-white max-lg:min-h-[min(100svh,50rem)]">
         <HeroStage />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,#1628a4_12%,#1628a4d9_38%,#1628a400_62%)] lg:bg-[linear-gradient(90deg,#1628a4f2_4%,#1628a4c4_36%,#1628a400_62%)]" />

@@ -36,16 +36,18 @@ export function Band({ art, title, about, action, above, children, name, image, 
   const section = (
     <section className="wall on-dark text-white [background-size:110rem]!" style={image ? { backgroundColor: ground } : wallStyle(art.wall, String(seed))}>
       {image && <img src={imageUrl(image)} alt="" className="absolute inset-0 size-full object-cover" />}
-      <div aria-hidden="true" className="absolute inset-0" style={{ background: image ? `linear-gradient(90deg, ${ground}f2 0%, ${ground}cc 45%, ${ground}40 100%)` : `linear-gradient(90deg, ${ground} 8%, ${ground}d9 38%, ${ground}00 78%)` }} />
-      <div className={`wrap relative flex items-center ${compact ? "min-h-[10rem] py-8 sm:min-h-[12rem]" : "min-h-[17rem] py-10 sm:min-h-[20rem] sm:py-12"}`}>
+      {/* The text always stands on the plain colour: below the picture on a phone, beside it on a wide screen. */}
+      <div aria-hidden="true" className="absolute inset-0 sm:hidden" style={{ background: compact || !art.icon && !image ? `linear-gradient(90deg, ${ground} 30%, ${ground}66)` : `linear-gradient(180deg, ${ground}00 1rem, ${ground}f2 8.5rem)` }} />
+      <div aria-hidden="true" className="absolute inset-0 max-sm:hidden" style={{ background: image ? `linear-gradient(90deg, ${ground}f2 0%, ${ground}cc 45%, ${ground}40 100%)` : `linear-gradient(90deg, ${ground} 8%, ${ground}d9 38%, ${ground}00 78%)` }} />
+      <div className={`wrap relative flex items-center ${compact ? "min-h-[10rem] py-8 sm:min-h-[12rem]" : `min-h-[17rem] py-10 sm:min-h-[20rem] sm:py-12 ${art.icon || image ? "max-sm:pt-28" : ""}`}`}>
         <div className="relative z-10 w-full max-w-[44rem] sm:pr-[14rem] lg:max-w-[52rem]">
           {above}
           <h1 className="break-words">{title}</h1>
-          {about && <div className="mt-3.5 max-w-[56ch] text-[1.04rem] text-white/85">{about}</div>}
+          {about && <div className="mt-3.5 max-w-[56ch] text-[1.04rem] text-white/95">{about}</div>}
           {action && <div className="mt-6 flex flex-wrap items-center gap-2.5">{action}</div>}
           {children}
         </div>
-        {!image && art.icon && <Tilt className={`pointer-events-none absolute -right-6 bottom-0 w-36 opacity-95 max-sm:top-0 max-sm:bottom-auto sm:top-1/2 sm:right-2 sm:bottom-auto sm:-translate-y-1/2 lg:right-10 ${compact ? "sm:w-[14rem]" : "sm:w-[21rem]"}`}><Icon3D name={art.icon} eager className="h-auto w-full" /></Tilt>}
+        {!image && art.icon && <Tilt className={`pointer-events-none absolute right-0 w-36 max-sm:top-0 sm:top-1/2 sm:right-2 sm:-translate-y-1/2 lg:right-10 ${compact ? "sm:w-[14rem]" : "sm:w-[21rem]"}`}><Icon3D name={art.icon} eager className="h-auto w-full" /></Tilt>}
       </div>
     </section>
   );

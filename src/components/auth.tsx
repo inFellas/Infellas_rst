@@ -121,7 +121,7 @@ export function SignIn({ next, providers, notice }: { next: string; providers: (
       <p className="mt-1.5 mb-6 text-ink-2">{t("Hesabın yok mu?", "No account yet?")} <Link className="link" href={`/kayit/?sonra=${encodeURIComponent(next)}`}>{t("Hesap aç", "Sign up")}</Link></p>
       {notice && <p role="status" className="notice mb-5 bg-warn-wash text-warn">{notice}</p>}
       <ProviderButtons providers={providers} next={next} />
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form method="post" onSubmit={onSubmit} className="space-y-4">
         <div><label className="label" htmlFor="email">{t("E-posta", "E-mail")}</label><input id="email" name="email" type="email" className="field" required autoComplete="email" /></div>
         <PasswordField label={t("Şifre", "Password")} />
         <Problem>{error}</Problem>
@@ -167,7 +167,7 @@ export function SignUp({ next, providers }: { next: string; providers: ("google"
       <h1>{t("Hesap aç", "Sign up")}</h1>
       <p className="mt-1.5 mb-6 text-ink-2">{t("Zaten hesabın var mı?", "Already have an account?")} <Link className="link" href={`/giris/?sonra=${encodeURIComponent(next)}`}>{t("Giriş yap", "Sign in")}</Link></p>
       <ProviderButtons providers={providers} next={next} />
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form method="post" onSubmit={onSubmit} className="space-y-4">
         <div><label className="label" htmlFor="full_name">{t("Ad soyad", "Full name")}</label><input id="full_name" name="full_name" className="field" required maxLength={200} autoComplete="name" /></div>
         <div><label className="label" htmlFor="email">{t("E-posta", "E-mail")}</label><input id="email" name="email" type="email" className="field" required autoComplete="email" /></div>
         <PasswordField label={t("Şifre", "Password")} fresh />
@@ -193,7 +193,7 @@ export function ForgotPassword() {
       {sent ? (
         <p role="status" className="mt-3 text-ink-2">{t("Bu adres kayıtlıysa bir sıfırlama bağlantısı gönderdik. Bağlantı bir saat geçerlidir ve bir kez kullanılır.", "If this address is registered, we sent a reset link. It is valid for one hour and works once.")}</p>
       ) : (
-        <form onSubmit={onSubmit} className="mt-5 space-y-4">
+        <form method="post" onSubmit={onSubmit} className="mt-5 space-y-4">
           <div><label className="label" htmlFor="email">{t("E-posta", "E-mail")}</label><input id="email" name="email" type="email" className="field" required autoComplete="email" /></div>
           <Problem>{error}</Problem>
           <button className="btn btn-primary w-full" disabled={pending}>{t("Bağlantı gönder", "Send the link")}</button>
@@ -225,7 +225,7 @@ export function PasswordChange({ ask, to }: { ask: boolean; to?: string }) {
     router.refresh();
   });
   return (
-    <form ref={form} onSubmit={onSubmit} className="space-y-4">
+    <form ref={form} method="post" onSubmit={onSubmit} className="space-y-4">
       {ask && <PasswordField name="current" label={t("Şu anki şifre", "Current password")} />}
       <PasswordField label={t("Yeni şifre", "New password")} fresh />
       <Problem>{error}</Problem>
@@ -251,7 +251,7 @@ export function EmailChange({ ask }: { ask: boolean }) {
   });
   if (sent) return <p role="status" className="notice bg-ok-wash text-ok">{t(`Hem şu anki adresine hem ${sent} adresine bağlantı gönderdik. İkisini de onaylayınca yeni adres geçerli olur.`, `We sent links to your current address and to ${sent}. The new address takes effect once you confirm both.`)}</p>;
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form method="post" onSubmit={onSubmit} className="space-y-4">
       <div><label className="label" htmlFor="new-email">{t("Yeni e-posta", "New e-mail")}</label><input id="new-email" name="new-email" type="email" className="field" required autoComplete="email" /></div>
       {ask && <PasswordField name="email-password" label={t("Şifren", "Your password")} />}
       <Problem>{error}</Problem>

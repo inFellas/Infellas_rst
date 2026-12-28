@@ -13,9 +13,13 @@ Dokümanda açık bırakılan veya uygulanırken seçilmesi gereken noktalar.
 ## Reşit adına verilen kararlar
 
 **Tasarım**
-- Beyaz zemin, siyaha yakın yazı, tek vurgu rengi (koyu turkuaz). Kırmızı yalnızca yaklaşan son tarih ve silme için kullanılır.
-- Logodaki "i" harfi yatırılıp son tarih göstergesi oldu: nokta bugün, çizgi kalan süre.
-- Listeler kart değil satır. Yuvarlak biçim yalnızca düğmelerde.
+- İlk sade tasarımı Reşit beğenmedi: görsel, hareket ve etkileşim yoktu, yazı tipi sıradandı. Site baştan tasarlandı.
+- Görsel dünya logodan geliyor: "if" harflerinin yuvarlak çizgisi 3B sırlı borulara dönüştü. Renkler İznik çinisinden: kobalt, turkuaz, mercan, safran.
+- Ana sayfada canlı 3B sahne var. Karolar farenin altında döner, tıklayınca dalga yayılır. Cihaz yetişemezse, veri tasarrufu açıksa veya hareket azaltma seçiliyse aynı sahnenin resmi görünür.
+- Son tarih çubuğu sürüklenir ve o süre içinde kapanan fırsatlar yanar. Fikirden ekibe giden yol kaydırdıkça ilerler. Karttan ayrıntıya geçerken görsel büyüyerek açılır.
+- Kendi görseli olmayan her fırsat, startup, etkinlik ve profil kendine özgü bir duvar kesiti alır. Fotoğrafsız üye, logodaki nokta gibi sırlı bir top olur.
+- Yazı tipi Mona Sans (ücretsiz, siteyle birlikte sunulur). Yuvarlak uçlu biçim yalnızca basılan şeylerde kullanılır.
+- Görseller bu iş için üretildi. Stok görsel veya ücretli hizmet kullanılmadı.
 
 **Forum**
 - 10 ana bölüm ve 46 alt bölüm. Dokümandaki altı kategori bunların içinde.

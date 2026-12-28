@@ -7,7 +7,7 @@ import { Band } from "@/components/art/art";
 import { ActionButton } from "@/components/form";
 import { ReportButton } from "@/components/report";
 import { PersonLink } from "@/components/ui";
-import { wallOf } from "@/lib/art";
+import { SHARE_IMAGE, wallOf } from "@/lib/art";
 import { fmtDateTime, fmtNumber, host, today } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { db } from "@/lib/supabase/server";
@@ -18,7 +18,7 @@ const load = cache(async (slug: string) => (await (await db()).from("events").se
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const e = await load((await params).slug);
-  return e ? { title: e.name, description: e.description.slice(0, 160), openGraph: { title: e.name, description: e.description.slice(0, 160) } } : {};
+  return e ? { title: e.name, description: e.description.slice(0, 160), openGraph: { title: e.name, description: e.description.slice(0, 160), images: [SHARE_IMAGE] } } : {};
 }
 
 export default async function Page({ params }: Props) {

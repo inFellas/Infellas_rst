@@ -11,7 +11,7 @@ import { Markdown } from "@/components/markdown";
 import { ModerateReply, ModerateTopic } from "@/components/moderation";
 import { ReportButton } from "@/components/report";
 import { Ago, Avatar, one, Pager, pageOf, PersonLink, type Query } from "@/components/ui";
-import { forumArt } from "@/lib/art";
+import { forumArt, SHARE_IMAGE } from "@/lib/art";
 import { fmtDate, fmtNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const x = await load((await params).slug);
   if (!x) return {};
   const description = plain(x.body).slice(0, 160);
-  return { title: x.title, description, openGraph: { title: x.title, description, type: "article" } };
+  return { title: x.title, description, openGraph: { title: x.title, description, type: "article", images: [SHARE_IMAGE] } };
 }
 
 type Writer = { id: string; username: string; full_name: string; avatar_path: string | null; created_at: string; forum_stats: { topics: number; replies: number; reputation: number } | null; profile_details: { title: string | null } | null; forum_moderators: { id: string }[] } | null;

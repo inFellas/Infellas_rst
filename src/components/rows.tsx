@@ -195,7 +195,7 @@ export async function EventCard({ e }: { e: EventItem }) {
   const at = new Date(e.starts_at), part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang === "tr" ? "tr-TR" : "en-GB", { timeZone: "Europe/Istanbul", ...o }).format(at);
   return (
     <li className="group relative">
-      <Cover art={{ wall: wallOf(e.slug), icon: "calendar-days" }} seed={e.slug} name={e.slug} className="aspect-[16/10] rounded-2xl">
+      <Cover art={{ wall: wallOf(e.slug), icon: "calendar-days" }} seed={e.slug} name={e.slug} className="aspect-[16/10] rounded-2xl" iconClass="right-[1%] bottom-[2%] h-[98%]">
         {SHADE}
         <p className="absolute bottom-4 left-5 flex items-end gap-2 text-white">
           <span className="display text-[3.4rem] leading-[0.8]">{part({ day: "numeric" })}</span>
