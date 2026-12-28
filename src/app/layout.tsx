@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Instrument_Sans } from "next/font/google";
+import { Mona_Sans } from "next/font/google";
 import Link from "next/link";
 import { Header } from "@/components/header";
 import { LangProvider } from "@/components/i18n";
 import { Live } from "@/components/live";
-import { Mark } from "@/components/logo";
+import { Wordmark } from "@/components/logo";
 import { Avatar } from "@/components/ui";
 import { siteUrl } from "@/lib/format";
 import { getT } from "@/lib/i18n";
@@ -12,7 +12,7 @@ import { db } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 import "./globals.css";
 
-const font = Instrument_Sans({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-instrument", display: "swap" });
+const font = Mona_Sans({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-mona", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, t } = await getT();
@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang} className={font.variable}>
       <body className="flex min-h-dvh flex-col">
         <LangProvider lang={lang}>
-          <a href="#icerik" className="sr-only z-50 rounded-full bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">{t("İçeriğe geç", "Skip to content")}</a>
+          <a href="#icerik" className="sr-only z-50 rounded-full bg-white px-4 py-2 font-semibold text-ink shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3">{t("İçeriğe geç", "Skip to content")}</a>
           <Header viewer={viewer && { username: viewer.username, full_name: viewer.full_name, isAdmin: viewer.isAdmin }}
             notes={notes} unread={unread} avatar={viewer && <Avatar person={viewer} size={34} />} />
           {viewer && <Live table="notifications" filter={`user_id=eq.${viewer.id}`} />}
@@ -52,16 +52,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </p>
           )}
           <main id="icerik" tabIndex={-1} className="flex-1 outline-none">{children}</main>
-          <footer className="mt-20 border-t border-line">
-            <div className="wrap flex flex-wrap items-center gap-x-6 gap-y-3 py-8 text-[0.9rem] text-ink-2">
-              <Mark className="h-6 text-ink" />
-              <Link className="hover:underline" href="/firsatlar/">{t("Fırsatlar", "Opportunities")}</Link>
-              <Link className="hover:underline" href="/etkinlikler/">{t("Etkinlikler", "Events")}</Link>
-              <Link className="hover:underline" href="/startuplar/">{t("Startup'lar", "Startups")}</Link>
-              <Link className="hover:underline" href="/ekip/">{t("Ekip bul", "Find a team")}</Link>
-              <Link className="hover:underline" href="/forum/">Forum</Link>
-              <Link className="hover:underline sm:ml-auto" href="/gizlilik/">{t("Gizlilik politikası", "Privacy policy")}</Link>
+          <footer className="on-dark mt-28 overflow-hidden bg-navy text-white">
+            <div className="wrap grid gap-x-16 gap-y-10 pt-16 sm:grid-cols-[1fr_auto_auto]">
+              <p className="max-w-[24ch] text-[1.5rem] leading-[1.15] font-[650] [font-stretch:118%]">{t("Fırsat, ekip ve çalışma alanı tek hesapta.", "Opportunities, a team and a workspace in one account.")}</p>
+              <ul className="space-y-2.5 font-medium text-white/80 [&_a:hover]:text-white [&_a:hover]:underline">
+                <li><Link href="/firsatlar/">{t("Fırsatlar", "Opportunities")}</Link></li>
+                <li><Link href="/etkinlikler/">{t("Etkinlikler", "Events")}</Link></li>
+                <li><Link href="/startuplar/">{t("Startup'lar", "Startups")}</Link></li>
+              </ul>
+              <ul className="space-y-2.5 font-medium text-white/80 [&_a:hover]:text-white [&_a:hover]:underline">
+                <li><Link href="/ekip/">{t("Ekip bul", "Find a team")}</Link></li>
+                <li><Link href="/forum/">Forum</Link></li>
+                <li><Link href="/gizlilik/">{t("Gizlilik politikası", "Privacy policy")}</Link></li>
+              </ul>
             </div>
+            <div className="wrap mt-14"><Wordmark className="-mb-[3.4%] block w-full text-white/95" /></div>
           </footer>
         </LangProvider>
       </body>

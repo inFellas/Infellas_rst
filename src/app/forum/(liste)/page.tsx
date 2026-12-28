@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Cover } from "@/components/art/art";
 import { ForumNav } from "@/components/forum-nav";
 import { Ago, Avatar, LoadError, PersonLink } from "@/components/ui";
+import { forumArt } from "@/lib/art";
 import { fmtNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
@@ -27,14 +29,18 @@ export default async function Page() {
   const boards = forums.data ?? [];
 
   return (
-    <div className="wrap pt-10">
+    <>
       <ForumNav at="boards" />
-      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[1fr_17rem]">
-        <div className="min-w-0 space-y-9">
+      <div className="wrap">
+      <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[1fr_17rem]">
+        <div className="min-w-0 space-y-12">
           {forums.error && <LoadError />}
           {boards.filter((f) => !f.parent_id).map((section) => (
             <section key={section.id} aria-labelledby={section.slug}>
-              <h2 id={section.slug} className="mb-1 text-[1.12rem]"><Link className="hover:text-accent" href={`/forum/bolum/${section.slug}/`}>{name(section)}</Link></h2>
+              <div className="group relative mb-3 flex items-center gap-4">
+                <Cover art={forumArt(section.slug)} seed={section.slug} iconClass="inset-0 m-auto h-[104%]" className="size-[4.5rem] shrink-0 rounded-2xl" />
+                <h2 id={section.slug} className="text-[1.45rem]"><Link className="after:absolute after:inset-0 group-hover:text-accent" href={`/forum/bolum/${section.slug}/`}>{name(section)}</Link></h2>
+              </div>
               <ul className="rows">
                 {boards.filter((f) => f.parent_id === section.id).map((f) => (
                   <li key={f.id} className="grid gap-x-5 gap-y-1 py-3 md:grid-cols-[1fr_4rem_4rem_15rem] md:items-center">
@@ -57,14 +63,14 @@ export default async function Page() {
           ))}
         </div>
         <aside className="space-y-8 text-[0.93rem]">
-          <form action="/forum/konular/" role="search"><input type="search" name="ara" className="field" aria-label={t("Forumda ara", "Search the forum")} placeholder={t("Forumda ara", "Search the forum")} /></form>
-          {latest.length > 0 && <section><h2 className="mb-2 text-base">{t("Son hareketler", "Latest activity")}</h2><ul className="space-y-2.5">{latest.map((x) => <li key={x.slug}><Link className="line-clamp-2 font-medium hover:text-accent" href={`/forum/konu/${x.slug}/?son=1`}>{x.title}</Link><Ago at={x.last_post_at} /></li>)}</ul></section>}
-          {top.length > 0 && <section><h2 className="mb-2 text-base">{t("En çok katkı verenler", "Top contributors")}</h2><ul className="space-y-2.5">{top.map((x) => x.person && <li key={x.person.username} className="flex items-center gap-2.5"><Avatar person={x.person} size={30} /><span className="min-w-0 flex-1"><PersonLink person={x.person} /><span className="meta block">{pick(rankOf(x.reputation), lang)}</span></span><span className="font-semibold" title={t("itibar", "reputation")}>{n(x.reputation)}</span></li>)}</ul></section>}
-          <section><h2 className="mb-2 text-base">{t("Forumda", "In the forum")}</h2>
+          {latest.length > 0 && <section><h2 className="mb-3 text-[1.12rem]">{t("Son hareketler", "Latest activity")}</h2><ul className="space-y-2.5">{latest.map((x) => <li key={x.slug}><Link className="line-clamp-2 font-medium hover:text-accent" href={`/forum/konu/${x.slug}/?son=1`}>{x.title}</Link><Ago at={x.last_post_at} /></li>)}</ul></section>}
+          {top.length > 0 && <section><h2 className="mb-3 text-[1.12rem]">{t("En çok katkı verenler", "Top contributors")}</h2><ul className="space-y-2.5">{top.map((x) => x.person && <li key={x.person.username} className="flex items-center gap-2.5"><Avatar person={x.person} size={30} /><span className="min-w-0 flex-1"><PersonLink person={x.person} /><span className="meta block">{pick(rankOf(x.reputation), lang)}</span></span><span className="font-semibold" title={t("itibar", "reputation")}>{n(x.reputation)}</span></li>)}</ul></section>}
+          <section><h2 className="mb-3 text-[1.12rem]">{t("Forumda", "In the forum")}</h2>
             <dl className="grid grid-cols-[1fr_auto] gap-y-1"><dt className="text-ink-2">{t("Konu", "Topics")}</dt><dd>{n(topics)}</dd><dt className="text-ink-2">{t("Yanıt", "Replies")}</dt><dd>{n(replies)}</dd><dt className="text-ink-2">{t("Üye", "Members")}</dt><dd>{n(members)}</dd></dl>
           </section>
         </aside>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

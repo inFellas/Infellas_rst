@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addItem, deleteItem, leaveTeam, sendTeamMessage, setDone, setHidden } from "@/app/actions/content";
+import { Band } from "@/components/art/art";
 import { Chat } from "@/components/chat";
 import { TextArea, TextField } from "@/components/fields";
 import { ActionButton, ActionForm } from "@/components/form";
 import { Live } from "@/components/live";
 import { TeamSwitch } from "@/components/team-switch";
 import { Ago, Empty, PersonLink, StartupLogo } from "@/components/ui";
+import { FIELD_ART } from "@/lib/art";
 import { daysUntil, fmtDate, host, today } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { db } from "@/lib/supabase/server";
@@ -24,7 +26,7 @@ export default async function Page({ params }: Props) {
   if (!SECTIONS.includes(at) || (bolum?.length ?? 0) > 1) notFound();
   const viewer = await requireViewer(`/calisma-alani/${slug}/${bolum ? `${at}/` : ""}`);
   const [{ t, lang }, s] = await Promise.all([getT(), db()]);
-  const { data: x } = await s.from("startups").select("id, slug, name, owner_id, logo_path, opportunity:opportunities(slug, name, deadline, checked_on)").eq("slug", slug).maybeSingle();
+  const { data: x } = await s.from("startups").select("id, slug, name, field, owner_id, logo_path, opportunity:opportunities(slug, name, deadline, checked_on)").eq("slug", slug).maybeSingle();
   if (!x) notFound();
   const { data: me } = await s.from("startup_members").select("hidden, role_title").eq("startup_id", x.id).eq("user_id", viewer.id).maybeSingle();
   const isOwner = x.owner_id === viewer.id;
@@ -46,13 +48,11 @@ export default async function Page({ params }: Props) {
   const finished = rows.filter((r) => r.done).length;
 
   return (
-    <div className="wrap pt-10">
-      <div className="mb-5 flex flex-wrap items-center gap-4">
-        <StartupLogo name={x.name} path={x.logo_path} />
-        <div className="mr-auto"><p className="text-[0.9rem] text-ink-3"><Link className="hover:underline" href="/calisma-alani/">{t("Çalışma alanı", "Workspace")}</Link></p><h1>{x.name}</h1></div>
-        {teams.length > 1 && <TeamSwitch teams={teams} at={x.slug} />}
-        <Link className="btn" href={`/startuplar/${x.slug}/`}>{t("Tanıtım sayfası", "Public page")}</Link>
-      </div>
+    <>
+      <Band compact art={FIELD_ART[x.field as keyof typeof FIELD_ART]} seed={x.slug} title={x.name}
+        above={<p className="mb-3 flex items-center gap-3"><StartupLogo name={x.name} path={x.logo_path} size={44} className="border-2! border-white! bg-white" /><Link className="font-semibold text-white/90 hover:underline" href="/calisma-alani/">{t("Çalışma alanı", "Workspace")}</Link></p>}
+        action={<><Link className="btn btn-ghost btn-sm" href={`/startuplar/${x.slug}/`}>{t("Tanıtım sayfası", "Public page")}</Link>{teams.length > 1 && <TeamSwitch teams={teams} at={x.slug} />}</>} />
+      <div className="wrap pt-7">
       <nav className="tabs mb-7" aria-label={t("Çalışma alanı bölümleri", "Workspace sections")}>{SECTIONS.map((k) => <Link key={k} href={`/calisma-alani/${x.slug}/${k === "gorevler" ? "" : `${k}/`}`} aria-current={k === at ? "page" : undefined}>{labels[k]}</Link>)}</nav>
 
       <div className="max-w-[52rem]">
@@ -71,7 +71,7 @@ export default async function Page({ params }: Props) {
                   </li>
                 ))}</ul>
               </>
-            ) : <Empty title={t("Henüz görev yok", "No tasks yet")}>{t("İlk işi yaz, ekipteki herkes görsün.", "Write the first one; everyone on the team sees it.")}</Empty>}
+            ) : <Empty icon="kanban" title={t("Henüz görev yok", "No tasks yet")}>{t("İlk işi yaz, ekipteki herkes görsün.", "Write the first one; everyone on the team sees it.")}</Empty>}
           </>
         )}
 
@@ -79,7 +79,7 @@ export default async function Page({ params }: Props) {
           <>
             {active && <ActionForm action={addItem.bind(null, x.id, "note")} reset className="mb-7 space-y-3"><TextArea name="body" label={t("Yeni not", "New note")} required /><button className="btn btn-primary">{t("Notu ekle", "Add note")}</button></ActionForm>}
             {rows.length ? <ul className="rows">{rows.map((r) => <li key={r.id} className="py-4"><div className="mb-1 flex flex-wrap items-baseline gap-x-2"><PersonLink person={r.author} /><Ago at={r.created_at} /><div className="ml-auto">{del(r.id, r.body!)}</div></div><p className="prose-text">{r.body}</p></li>)}</ul>
-              : <Empty title={t("Henüz not yok", "No notes yet")}>{t("Toplantı kararlarını ve fikirleri burada tut.", "Keep decisions and ideas here.")}</Empty>}
+              : <Empty icon="pen-line" title={t("Henüz not yok", "No notes yet")}>{t("Toplantı kararlarını ve fikirleri burada tut.", "Keep decisions and ideas here.")}</Empty>}
           </>
         )}
 
@@ -103,7 +103,7 @@ export default async function Page({ params }: Props) {
           return (
             <>
               {active && <ActionForm action={addItem.bind(null, x.id, "date")} reset className="mb-7"><div className="grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-end"><TextField name="title" label={t("Ne var?", "What is it?")} required /><TextField name="due_on" type="date" label={t("Tarih", "Date")} required /><button className="btn btn-primary">{t("Tarih ekle", "Add date")}</button></div></ActionForm>}
-              {next.length ? <ul className="rows">{next.map(row)}</ul> : <Empty title={t("Önümüzde tarih yok", "Nothing coming up")}>{t("Ekibin tarihleri, hedeflenen fırsatın son günü ve katıldığın etkinlikler burada görünür.", "Team dates, your target opportunity's deadline and events you joined appear here.")}</Empty>}
+              {next.length ? <ul className="rows">{next.map(row)}</ul> : <Empty icon="calendar-days" title={t("Önümüzde tarih yok", "Nothing coming up")}>{t("Ekibin tarihleri, hedeflenen fırsatın son günü ve katıldığın etkinlikler burada görünür.", "Team dates, your target opportunity's deadline and events you joined appear here.")}</Empty>}
               {past.length > 0 && <details className="mt-7"><summary className="font-medium text-ink-2">{t(`Geçmiş tarihler (${past.length})`, `Past dates (${past.length})`)}</summary><ul className="rows mt-3">{past.map(row)}</ul></details>}
             </>
           );
@@ -113,7 +113,7 @@ export default async function Page({ params }: Props) {
           <>
             {active && <ActionForm action={addItem.bind(null, x.id, "file")} reset className="mb-7"><div className="grid gap-3 sm:grid-cols-[1fr_1.4fr_auto] sm:items-end"><TextField name="title" label={t("Dosya adı", "File name")} required /><TextField name="url" type="url" label={t("Bağlantı", "Link")} required placeholder="https://" /><button className="btn btn-primary">{t("Bağlantı ekle", "Add link")}</button></div></ActionForm>}
             {rows.length ? <ul className="rows">{rows.map((r) => <li key={r.id} className="flex items-start gap-4 py-3.5"><div className="min-w-0 flex-1"><a className="title-link break-words" href={r.url!} target="_blank" rel="noopener noreferrer">{r.title}</a><p className="meta">{host(r.url!)}, <PersonLink person={r.author} className="hover:underline" />, <Ago at={r.created_at} /></p></div>{del(r.id, r.title!)}</li>)}</ul>
-              : <Empty title={t("Henüz dosya bağlantısı yok", "No file links yet")}>{t("Drive, Figma veya GitHub bağlantılarını buraya ekle.", "Add your Drive, Figma or GitHub links here.")}</Empty>}
+              : <Empty icon="bookmark" title={t("Henüz dosya bağlantısı yok", "No file links yet")}>{t("Drive, Figma veya GitHub bağlantılarını buraya ekle.", "Add your Drive, Figma or GitHub links here.")}</Empty>}
           </>
         )}
 
@@ -135,6 +135,7 @@ export default async function Page({ params }: Props) {
           </div>
         </section>
       )}
-    </div>
+      </div>
+    </>
   );
 }

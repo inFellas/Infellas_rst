@@ -1,5 +1,6 @@
 import { TopicForm } from "@/components/topic-form";
-import { one, PageHead, type Query } from "@/components/ui";
+import { Desk } from "@/components/art/art";
+import { one, type Query } from "@/components/ui";
 import { getT } from "@/lib/i18n";
 import { db } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/viewer";
@@ -17,9 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const name = (f: { name_tr: string; name_en: string }) => (lang === "tr" ? f.name_tr : f.name_en);
   const groups = all.filter((f) => !f.parent_id).map((g) => ({ name: name(g), boards: all.filter((f) => f.parent_id === g.id && (!f.staff_only || isStaff)).map((f) => ({ id: f.id, name: name(f) })) }));
   return (
-    <div className="wrap pt-10">
-      <PageHead title={t("Konu aç", "New topic")} />
-      <TopicForm userId={viewer.id} groups={groups} forumId={all.find((f) => f.slug === board && f.parent_id)?.id} />
-    </div>
+    <Desk art={{ wall: "cobalt", icon: "messages-square" }} title={t("Konu aç", "New topic")}><TopicForm userId={viewer.id} groups={groups} forumId={all.find((f) => f.slug === board && f.parent_id)?.id} />
+    </Desk>
   );
 }

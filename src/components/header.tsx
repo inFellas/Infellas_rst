@@ -27,7 +27,7 @@ function useMenu() {
   return [ref, open, setOpen] as const;
 }
 
-const panel = "absolute right-0 top-full z-40 mt-2 rounded-xl border border-line bg-white shadow-[0_12px_32px_-12px_rgb(20_26_27/0.28)]";
+const panel = "absolute right-0 top-full z-40 mt-2 rounded-2xl border border-line bg-white shadow-[0_12px_32px_-12px_rgb(10_17_64/0.35)]";
 const item = "block w-full px-4 py-2.5 text-left text-[0.94rem] hover:bg-wash";
 
 export function Header({ viewer, notes, unread, avatar }: {
@@ -41,29 +41,39 @@ export function Header({ viewer, notes, unread, avatar }: {
   const [bellRef, bellOpen, setBell] = useMenu();
   const [accountRef, accountOpen, setAccount] = useMenu();
   const [, start] = useTransition();
+  const [top, setTop] = useState(true);
+  useEffect(() => {
+    const on = () => setTop(scrollY < 24);
+    on();
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
+  // On the home page the header floats over the stage until the page moves.
+  const over = path === "/" && top && !navOpen;
   const links = [
     ["/firsatlar/", t("Fırsatlar", "Opportunities")],
     ["/startuplar/", t("Startup'lar", "Startups")],
     ["/ekip/", t("Ekip bul", "Find a team")],
     ["/forum/", t("Forum", "Forum")],
   ];
+  const glass = over ? "text-white hover:bg-white/15 hover:text-white" : "";
   const back = path.startsWith("/giris") || path.startsWith("/kayit") ? "" : `?sonra=${encodeURIComponent(path)}`;
   const signOut = async () => { await browserDb().auth.signOut({ scope: "local" }); router.push("/"); router.refresh(); };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white">
-      <div className="wrap flex h-16 items-center gap-4">
-        <Link href="/" aria-label={t("Infellas ana sayfa", "Infellas home")} className="flex items-center gap-2.5 text-ink">
+    <header className={`sticky top-0 z-30 border-b transition-colors duration-300 ${over ? "on-dark border-transparent text-white" : "border-line bg-white/90 text-ink backdrop-blur-md"}`}>
+      <div className="wrap flex h-[4.25rem] items-center gap-4">
+        <Link href="/" aria-label={t("Infellas ana sayfa", "Infellas home")} className="flex items-center gap-2.5">
           <Mark className="h-8" /><Wordmark className="hidden h-[1.15rem] min-[380px]:block" />
         </Link>
-        <nav aria-label={t("Ana menü", "Main menu")} className="ml-4 hidden h-full md:flex">
+        <nav aria-label={t("Ana menü", "Main menu")} className="ml-5 hidden h-full gap-0.5 md:flex">
           {links.map(([href, label]) => (
             <Link key={href} href={href} aria-current={path.startsWith(href) ? "page" : undefined}
-              className="inline-flex items-center border-b-2 border-transparent px-3 pt-0.5 font-medium text-ink-2 hover:text-ink aria-[current=page]:border-ink aria-[current=page]:text-ink">{label}</Link>
+              className={`my-auto inline-flex h-10 items-center rounded-full px-4 font-semibold transition-colors ${over ? "text-white hover:bg-white/15" : "text-ink-2 hover:bg-wash hover:text-ink aria-[current=page]:bg-wash aria-[current=page]:text-ink"}`}>{label}</Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
-          <button type="button" className="icon-btn text-[0.86rem] font-semibold" lang={lang === "tr" ? "en" : "tr"}
+          <button type="button" className={`icon-btn text-[0.86rem] font-bold ${glass}`} lang={lang === "tr" ? "en" : "tr"}
             aria-label={lang === "tr" ? "Switch to English" : "Türkçeye geç"}
             onClick={() => start(async () => { await setLang(lang === "tr" ? "en" : "tr"); router.refresh(); })}>
             {lang === "tr" ? "EN" : "TR"}
@@ -71,7 +81,7 @@ export function Header({ viewer, notes, unread, avatar }: {
           {viewer ? (
             <>
               <div ref={bellRef} className="sm:relative">
-                <button type="button" className="icon-btn relative" aria-expanded={bellOpen} onClick={() => setBell(!bellOpen)}
+                <button type="button" className={`icon-btn relative ${glass}`} aria-expanded={bellOpen} onClick={() => setBell(!bellOpen)}
                   aria-label={unread ? t(`Bildirimler, ${unread} okunmamış`, `Notifications, ${unread} unread`) : t("Bildirimler", "Notifications")}>
                   <Bell size={20} />
                   {unread > 0 && <span className="absolute top-0.5 right-0 min-w-[1.15rem] rounded-full bg-nar px-1 text-center text-[0.7rem] leading-[1.15rem] font-semibold text-white">{unread > 99 ? "99+" : unread}</span>}
@@ -117,12 +127,12 @@ export function Header({ viewer, notes, unread, avatar }: {
             </>
           ) : (
             <>
-              <Link href={`/giris/${back}`} className="btn-text px-2 text-[0.92rem]">{t("Giriş yap", "Sign in")}</Link>
-              <Link href={`/kayit/${back}`} className="btn btn-primary hidden sm:inline-flex">{t("Hesap aç", "Sign up")}</Link>
+              <Link href={`/giris/${back}`} className={`btn-text px-2 text-[0.94rem] ${over ? "text-white hover:text-white" : ""}`}>{t("Giriş yap", "Sign in")}</Link>
+              <Link href={`/kayit/${back}`} className={`btn hidden sm:inline-flex ${over ? "btn-light" : "btn-primary"}`}>{t("Hesap aç", "Sign up")}</Link>
             </>
           )}
           <div ref={navRef} className="md:hidden">
-            <button type="button" className="icon-btn" aria-expanded={navOpen} aria-label={t("Menü", "Menu")} onClick={() => setNav(!navOpen)}>{navOpen ? <X size={22} /> : <Menu size={22} />}</button>
+            <button type="button" className={`icon-btn ${glass}`} aria-expanded={navOpen} aria-label={t("Menü", "Menu")} onClick={() => setNav(!navOpen)}>{navOpen ? <X size={22} /> : <Menu size={22} />}</button>
             {navOpen && (
               <nav aria-label={t("Ana menü", "Main menu")} className="absolute inset-x-0 top-full border-b border-line bg-white py-2 shadow-lg">
                 {[...links, ["/etkinlikler/", t("Etkinlikler", "Events")]].map(([href, label]) => (

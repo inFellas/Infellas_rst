@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { Band } from "@/components/art/art";
 import { ReportButton } from "@/components/report";
 import { OpportunityRow, StartupRow } from "@/components/rows";
 import { TOPIC_COLUMNS, TopicRow } from "@/components/topic-list";
 import { Avatar, Empty } from "@/components/ui";
+import { wallOf } from "@/lib/art";
 import { fmtDate, fmtNumber, host, imageUrl } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
@@ -41,18 +43,13 @@ export default async function Page({ params }: Props) {
   const badges = f ? BADGES.filter((b) => b.earned(f)) : [];
   const n = (v: number) => fmtNumber(v, lang);
   return (
-    <div className="wrap pt-10">
-      <div className="flex flex-wrap items-start gap-5">
-        <Avatar person={p} size={84} />
-        <div className="min-w-0 flex-1 basis-64">
-          <h1 className="break-words">{p.full_name}</h1>
-          <p className="text-ink-2">{[d?.title, d?.city].filter(Boolean).join(", ")}</p>
-          <p className="meta mt-1">@{p.username}</p>
-          {p.seeking_team && <span className="tag tag-accent mt-2">{t("Ekip arıyor", "Looking for a team")}</span>}
-        </div>
-        {me ? <Link className="btn" href="/ayarlar/">{t("Profili düzenle", "Edit profile")}</Link> : <ReportButton type="profile" id={p.id} signedIn={!!viewer} />}
-      </div>
-      <div className="mt-10 grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_18rem]">
+    <>
+      <Band art={{ wall: wallOf(p.username) }} seed={p.username} title={p.full_name}
+        above={<div className="mb-5"><span className="inline-flex rounded-full border-4 border-white"><Avatar person={p} size={104} /></span></div>}
+        about={<><p className="text-[1.12rem] text-white">{[d?.title, d?.city].filter(Boolean).join(", ")}</p><p className="mt-1">@{p.username}{p.seeking_team && <span className="tag ml-3 bg-white! text-ink!">{t("Ekip arıyor", "Looking for a team")}</span>}</p></>}
+        action={me && <Link className="btn btn-light" href="/ayarlar/">{t("Profili düzenle", "Edit profile")}</Link>} />
+      <div className="wrap pt-12">
+      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_18rem]">
         <div className="min-w-0 space-y-12">
           {!d && <p className="notice bg-wash">{t("Bu üye profil ayrıntılarını yalnızca üyelere gösteriyor.", "This member shows profile details to members only.")}</p>}
           {d?.bio && <p className="prose-text text-[1.06rem]">{d.bio}</p>}
@@ -62,21 +59,23 @@ export default async function Page({ params }: Props) {
           {topics.length > 0 && <section><h2 className="mb-3">{t("Forum konuları", "Forum topics")}</h2><ul className="rows">{topics.map((x) => <TopicRow key={x.id} x={x} board />)}</ul></section>}
           {me && follows.length > 0 && <section><h2>{t("Takip ettiklerin", "Startups you follow")}</h2><p className="hint mb-3">{t("Yalnızca sen görürsün", "Only you see this")}</p><ul className="rows">{follows.map((x) => <StartupRow key={x.id} s={x} />)}</ul></section>}
           {me && saved.length > 0 && <section><h2>{t("Kaydettiğin fırsatlar", "Opportunities you saved")}</h2><p className="hint mb-3">{t("Yalnızca sen görürsün", "Only you see this")}</p><ul className="rows">{saved.map((o, i) => <OpportunityRow key={o.id} o={o} order={i} />)}</ul></section>}
-          {!startups.length && !teams.length && !topics.length && !d?.bio && !m?.experience && d && <Empty title={me ? t("Profilin henüz boş", "Your profile is still empty") : t("Burada henüz içerik yok", "Nothing here yet")}>{me && <Link className="link" href="/ayarlar/">{t("Kendini tanıt", "Introduce yourself")}</Link>}</Empty>}
+          {!startups.length && !teams.length && !topics.length && !d?.bio && !m?.experience && d && <Empty icon="user-round" title={me ? t("Profilin henüz boş", "Your profile is still empty") : t("Burada henüz içerik yok", "Nothing here yet")}>{me && <Link className="link" href="/ayarlar/">{t("Kendini tanıt", "Introduce yourself")}</Link>}</Empty>}
         </div>
         <aside className="space-y-7 text-[0.94rem]">
-          {!!d?.skills.length && <section><h2 className="mb-2 text-base">{t("Beceriler", "Skills")}</h2><p className="flex flex-wrap gap-1.5">{d.skills.map((k) => <span key={k} className="tag">{k}</span>)}</p></section>}
-          {!!m?.fields.length && <section><h2 className="mb-2 text-base">{t("Çalışma alanları", "Fields of work")}</h2><p>{m.fields.map((k) => pick(FIELDS[k as keyof typeof FIELDS], lang)).join(", ")}</p></section>}
-          {m?.weekly_hours && <section><h2 className="mb-1 text-base">{t("Haftalık uygunluk", "Weekly availability")}</h2><p>{t(`${m.weekly_hours} saat`, `${m.weekly_hours} hours`)}</p></section>}
-          {(d?.website || l?.github || l?.linkedin) && <section><h2 className="mb-1 text-base">{t("Bağlantılar", "Links")}</h2><ul className="space-y-1">{d?.website && <li><a className="link" href={d.website} target="_blank" rel="noopener noreferrer nofollow">{host(d.website)}</a></li>}{l?.github && <li><a className="link" href={l.github} target="_blank" rel="noopener noreferrer">GitHub</a></li>}{l?.linkedin && <li><a className="link" href={l.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a></li>}</ul></section>}
-          {f && <section><h2 className="mb-2 text-base">Forum</h2>
+          {!!d?.skills.length && <section><h2 className="mb-2 text-[1.08rem]">{t("Beceriler", "Skills")}</h2><p className="flex flex-wrap gap-1.5">{d.skills.map((k) => <span key={k} className="tag">{k}</span>)}</p></section>}
+          {!!m?.fields.length && <section><h2 className="mb-2 text-[1.08rem]">{t("Çalışma alanları", "Fields of work")}</h2><p>{m.fields.map((k) => pick(FIELDS[k as keyof typeof FIELDS], lang)).join(", ")}</p></section>}
+          {m?.weekly_hours && <section><h2 className="mb-1 text-[1.08rem]">{t("Haftalık uygunluk", "Weekly availability")}</h2><p>{t(`${m.weekly_hours} saat`, `${m.weekly_hours} hours`)}</p></section>}
+          {(d?.website || l?.github || l?.linkedin) && <section><h2 className="mb-1 text-[1.08rem]">{t("Bağlantılar", "Links")}</h2><ul className="space-y-1">{d?.website && <li><a className="link" href={d.website} target="_blank" rel="noopener noreferrer nofollow">{host(d.website)}</a></li>}{l?.github && <li><a className="link" href={l.github} target="_blank" rel="noopener noreferrer">GitHub</a></li>}{l?.linkedin && <li><a className="link" href={l.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a></li>}</ul></section>}
+          {f && <section><h2 className="mb-2 text-[1.08rem]">Forum</h2>
             <p className="flex flex-wrap gap-1.5"><span className="tag tag-accent">{pick(rankOf(f.reputation), lang)}</span>{p.forum_moderators.length > 0 && <span className="tag">{t("Moderatör", "Moderator")}</span>}</p>
             <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 [&_dt]:text-ink-2"><dt>{t("İtibar", "Reputation")}</dt><dd>{n(f.reputation)}</dd><dt>{t("Konu", "Topics")}</dt><dd>{n(f.topics)}</dd><dt>{t("Yanıt", "Replies")}</dt><dd>{n(f.replies)}</dd><dt>{t("Seçilen çözüm", "Solutions")}</dt><dd>{n(f.solutions)}</dd></dl>
             {badges.length > 0 && <ul className="mt-3 space-y-1.5">{badges.map((b) => <li key={b.id}><span className="font-medium">{pick(b.label, lang)}</span> <span className="meta">{pick(b.about, lang)}</span></li>)}</ul>}
           </section>}
           <p className="meta">{t("Katılım:", "Joined")} {fmtDate(p.created_at, lang)}</p>
+          {!me && <ReportButton type="profile" id={p.id} signedIn={!!viewer} />}
         </aside>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

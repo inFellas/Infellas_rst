@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         <><ul className="rows">{data.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3.5"><p className="min-w-0 flex-1 basis-72"><Link className="title-link" href={`/uye/${a.username}/`}>{a.applicant}</Link> <span className="text-ink-2">{t("başvurdu:", "applied to")}</span> <Link className="title-link" href={`/startuplar/${a.startup_slug}/`}>{a.startup}</Link><span className="meta block">{a.role}, {fmtDate(a.created_at, lang)}</span></p><StatusTag status={a.status} /></li>
         ))}</ul><Pager query={q} total={Number(data[0].total)} size={PAGE_SIZE} /></>
-      ) : <Empty title={t("Henüz başvuru yok", "No applications yet")} />}
+      ) : <Empty icon="handshake" title={t("Henüz başvuru yok", "No applications yet")} />}
     </>
   );
 }

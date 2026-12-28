@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
             <ActionButton className="btn btn-sm text-nar" action={adminDelete.bind(null, kind, r.id)} confirm={{ title: t("Kalıcı olarak silinsin mi?", "Delete for good?"), body: `"${r.title.slice(0, 120)}"${kind === "startup" ? t(" Rolleri, başvuruları ve çalışma alanı da silinir.", " Its roles, applications and workspace are deleted too.") : kind === "topic" ? t(" Yanıtları da silinir.", " Its replies are deleted too.") : ""}`, yes: t("Sil", "Delete") }}>{t("Sil", "Delete")}</ActionButton>
           </li>
         ))}</ul><Pager query={q} total={total} size={PAGE_SIZE} /></>
-      ) : <Empty title={t("İçerik bulunamadı", "No content found")} />}
+      ) : <Empty icon="search" title={t("İçerik bulunamadı", "No content found")} />}
     </>
   );
 }

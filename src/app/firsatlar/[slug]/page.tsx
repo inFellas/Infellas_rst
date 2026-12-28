@@ -5,7 +5,9 @@ import { cache } from "react";
 import { Bookmark, ExternalLink } from "lucide-react";
 import { reportOpportunity, toggleSaved } from "@/app/actions/content";
 import { ActionButton, ActionForm, Reveal } from "@/components/form";
-import { Deadline, StartupRow, Unverified } from "@/components/rows";
+import { Band } from "@/components/art/art";
+import { DaysLeft, Deadline, StartupRow, Unverified } from "@/components/rows";
+import { opportunityArt } from "@/lib/art";
 import { daysUntil, fmtDate, host } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
@@ -45,14 +47,15 @@ export default async function Page({ params }: Props) {
   const closed = !!o.deadline && daysUntil(o.deadline) < 0;
 
   return (
-    <div className="wrap grid gap-x-16 gap-y-10 pt-10 lg:grid-cols-[1fr_20rem]">
+    <>
+      <Band art={opportunityArt(o.kind, o.slug)} name={o.slug} seed={o.slug} title={o.name} above={<p className="mb-3 font-semibold">{o.organization}</p>}
+        about={((en && o.summary_en) || o.summary) && <p>{(en && o.summary_en) || o.summary}{mark}</p>}
+        action={<DaysLeft deadline={o.deadline} rolling={o.rolling} />} />
+      <div className="wrap grid gap-x-16 gap-y-10 pt-12 lg:grid-cols-[1fr_21rem]">
       <article>
-        <p className="text-ink-2">{o.organization}</p>
-        <h1 className="mt-1">{o.name}</h1>
-        {!o.published && <p className="notice mt-4 bg-warn-wash text-warn">{t("Bu fırsat yayında değil. Yalnızca yöneticiler görür.", "This opportunity is unpublished. Only admins see it.")}</p>}
-        {((en && o.summary_en) || o.summary) && <p className="prose-text mt-4 text-[1.06rem] text-ink-2">{(en && o.summary_en) || o.summary}{mark}</p>}
+        {!o.published && <p className="notice mb-6 bg-warn-wash text-warn">{t("Bu fırsat yayında değil. Yalnızca yöneticiler görür.", "This opportunity is unpublished. Only admins see it.")}</p>}
         {sections.map(([title, body]) => (
-          <section key={title} className="mt-8"><h2>{title}{body && mark}</h2><div className="prose-text mt-2">{body ?? unknown}</div></section>
+          <section key={title} className="mb-10"><h2>{title}{body && mark}</h2><div className="prose-text mt-2">{body ?? unknown}</div></section>
         ))}
         {startups.length > 0 && (
           <section className="mt-12">
@@ -61,7 +64,7 @@ export default async function Page({ params }: Props) {
           </section>
         )}
       </article>
-      <aside className="lg:pt-8">
+      <aside className="self-start lg:sticky lg:top-24 lg:rounded-2xl lg:border lg:border-line lg:p-6">
         <Deadline deadline={o.deadline} rolling={o.rolling} checked={o.checked_on} big />
         <a href={o.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-5 w-full">{closed ? t("Resmî sayfaya git", "Go to the official page") : t("Resmî sayfada başvur", "Apply on the official page")}<ExternalLink size={16} aria-hidden="true" /></a>
         <p className="hint text-center">{host(o.url)}</p>
@@ -88,6 +91,7 @@ export default async function Page({ params }: Props) {
           ) : <Link className="btn-text" href={signInPath(path)}>{t("Bilgi yanlış", "Something is wrong")}</Link>}
         </div>
       </aside>
-    </div>
+      </div>
+    </>
   );
 }

@@ -14,9 +14,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const { t } = await getT();
   const at = one(q, "takip") ? "followed" : one(q, "okunmamis") ? "unread" : one(q, "yanitsiz") ? "unanswered" : "topics";
   return (
-    <div className="wrap pt-10">
+    <>
       <ForumNav at={at} />
+      <div className="wrap">
       <TopicList query={q} empty={at === "unread" ? <Empty title={t("Hepsini okudun", "You are all caught up")} /> : at === "followed" ? <Empty title={t("Takip ettiğin konu yok", "You follow no topics")}>{t("Bir konuda \"Takip et\" dersen burada görünür ve yeni yanıtta bildirim alırsın.", "Follow a topic to list it here and be notified of new replies.")}</Empty> : undefined} />
-    </div>
+      </div>
+    </>
   );
 }

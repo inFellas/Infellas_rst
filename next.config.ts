@@ -18,6 +18,7 @@ const csp = [
 const config: NextConfig = {
   trailingSlash: true,
   poweredByHeader: false,
+  agentRules: false,
   headers: async () => [
     {
       source: "/(.*)",

@@ -5,8 +5,10 @@ import { cache } from "react";
 import { apply } from "@/app/actions/content";
 import { StatusTag } from "@/components/application-row";
 import { Check } from "@/components/fields";
+import { Band } from "@/components/art/art";
 import { ActionForm } from "@/components/form";
 import { StartupLogo } from "@/components/ui";
+import { FIELD_ART } from "@/lib/art";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
 import { ROLE_KINDS, STAGES, WORK_MODES } from "@/lib/options";
@@ -15,7 +17,7 @@ import { getViewer, signInPath } from "@/lib/viewer";
 
 type Props = { params: Promise<{ slug: string }> };
 const load = cache(async (slug: string) => (await (await db()).from("roles")
-  .select("*, startups(id, slug, name, tagline, stage, city, logo_path, owner_id, opportunity:opportunities(slug, name))").eq("slug", slug).maybeSingle()).data);
+  .select("*, startups(id, slug, name, tagline, field, stage, city, logo_path, owner_id, opportunity:opportunities(slug, name))").eq("slug", slug).maybeSingle()).data);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await load((await params).slug);
@@ -35,17 +37,18 @@ export default async function Page({ params }: Props) {
   ]) : [null, false];
   const path = `/ekip/${r.slug}/`;
   return (
-    <div className="wrap grid gap-x-16 gap-y-10 pt-10 lg:grid-cols-[1fr_24rem]">
-      <article>
-        <Link href={`/startuplar/${s.slug}/`} className="flex items-center gap-3 font-medium hover:underline"><StartupLogo name={s.name} path={s.logo_path} size={40} />{s.name}</Link>
-        <h1 className="mt-4">{r.title}</h1>
-        <p className="mt-2 flex flex-wrap gap-1.5">
-          <span className="tag tag-accent">{pick(ROLE_KINDS[r.kind as keyof typeof ROLE_KINDS], lang)}</span>
+    <>
+      <Band art={FIELD_ART[s.field as keyof typeof FIELD_ART]} seed={r.slug} title={r.title}
+        above={<Link href={`/startuplar/${s.slug}/`} className="mb-4 inline-flex items-center gap-3 font-semibold hover:underline"><StartupLogo name={s.name} path={s.logo_path} size={44} className="border-white/40!" />{s.name}</Link>}
+        about={<p className="flex flex-wrap gap-1.5 [&_.tag]:bg-white [&_.tag]:px-3 [&_.tag]:py-1 [&_.tag]:text-ink">
+          <span className="tag">{pick(ROLE_KINDS[r.kind as keyof typeof ROLE_KINDS], lang)}</span>
           <span className="tag">{pick(WORK_MODES[r.work_mode as keyof typeof WORK_MODES], lang)}</span>
           {s.city && <span className="tag">{s.city}</span>}
           <span className="tag">{pick(STAGES[s.stage as keyof typeof STAGES], lang)}</span>
-        </p>
-        <p className="prose-text mt-6">{r.description}</p>
+        </p>} />
+      <div className="wrap grid gap-x-16 gap-y-10 pt-12 lg:grid-cols-[1fr_24rem]">
+      <article>
+        <p className="prose-text text-[1.04rem]">{r.description}</p>
         {r.skills.length > 0 && <><h2 className="mt-8">{t("Aranan beceriler", "Skills")}</h2><p className="mt-2 flex flex-wrap gap-1.5">{r.skills.map((k) => <span key={k} className="tag">{k}</span>)}</p></>}
         <h2 className="mt-8">{t("Startup hakkında", "About the startup")}</h2>
         <p className="mt-1.5">{s.tagline} <Link className="link" href={`/startuplar/${s.slug}/`}>{t("Startup sayfası", "Startup page")}</Link></p>
@@ -78,6 +81,7 @@ export default async function Page({ params }: Props) {
           )}
         </div>
       </aside>
-    </div>
+      </div>
+    </>
   );
 }

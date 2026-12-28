@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilterForm } from "@/components/form";
-import { RoleRow } from "@/components/rows";
+import { RoleCard } from "@/components/rows";
 import { TeamTabs } from "@/components/team-tabs";
 import { Empty, LoadError, one, Options, Pager, pageOf, type Query } from "@/components/ui";
 import { distinct } from "@/lib/cities";
@@ -32,25 +32,27 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   ]);
   const filtered = Object.keys(q).length > 0;
   return (
-    <div className="wrap pt-10">
+    <>
       <TeamTabs at="roles" />
+      <div className="wrap">
       <FilterForm className="mb-6 grid grid-cols-2 gap-2.5 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
         <input type="search" name="ara" defaultValue={one(q, "ara")} className="field col-span-2 lg:col-span-1" aria-label={t("Rol ara", "Search roles")} placeholder={t("Rol, beceri veya startup ara", "Search role, skill or startup")} />
         <select name="tur" defaultValue={one(q, "tur")} className="field" aria-label={t("Rol türü", "Role type")}><option value="">{t("Tüm roller", "All roles")}</option><Options from={ROLE_KINDS} lang={lang} /></select>
         <select name="calisma" defaultValue={one(q, "calisma")} className="field" aria-label={t("Çalışma biçimi", "Work style")}><option value="">{t("Her çalışma biçimi", "Any work style")}</option><Options from={WORK_MODES} lang={lang} /></select>
         <select name="sehir" defaultValue={one(q, "sehir")} className="field" aria-label={t("Şehir", "City")}><option value="">{t("Tüm şehirler", "All cities")}</option>{cities.map((c) => <option key={c}>{c}</option>)}</select>
         <select name="firsat" defaultValue={one(q, "firsat")} className="field" aria-label={t("Hedef fırsat", "Target opportunity")}><option value="">{t("Tüm hedefler", "Any target")}</option>{opportunities.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
-        {viewer && <label className="col-span-2 flex items-center gap-2 text-[0.92rem] lg:col-span-5"><input type="checkbox" name="bana-uygun" value="1" defaultChecked={mine} className="size-4.5 accent-accent" />{t("Becerilerime uygun", "Matches my skills")}</label>}
+        {viewer && <label className="check col-span-2 lg:col-span-5"><input type="checkbox" name="bana-uygun" value="1" defaultChecked={mine} className="size-4.5 accent-accent" />{t("Becerilerime uygun", "Matches my skills")}</label>}
       </FilterForm>
       {error ? <LoadError /> : data.length ? (
-        <><ul className="rows">{data.map((r) => <RoleRow key={r.id} r={r} />)}</ul><Pager query={q} total={count ?? 0} size={PAGE_SIZE} /></>
+        <><ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{data.map((r) => <RoleCard key={r.id} r={r} />)}</ul><Pager query={q} total={count ?? 0} size={PAGE_SIZE} /></>
       ) : (
-        <Empty title={filtered ? t("Bu filtrelere uyan rol yok", "No role matches these filters") : t("Şu an açık rol yok", "No open roles right now")}>
+        <Empty icon="search" title={filtered ? t("Bu filtrelere uyan rol yok", "No role matches these filters") : t("Şu an açık rol yok", "No open roles right now")}>
           {mine ? <>{t("Profilindeki becerilerle eşleşen rol bulunamadı.", "No role matches the skills on your profile.")} <Link className="link" href="/ayarlar/">{t("Becerilerini düzenle", "Edit your skills")}</Link></>
             : filtered ? <Link className="link" href="/ekip/">{t("Filtreleri temizle", "Clear the filters")}</Link>
             : <>{t("Startup'ın varsa ilk rolü sen açabilirsin.", "If you have a startup, you can open the first role.")} <Link className="link" href="/startuplar/yeni/">{t("Startup ekle", "Add a startup")}</Link></>}
         </Empty>
       )}
-    </div>
+      </div>
+    </>
   );
 }

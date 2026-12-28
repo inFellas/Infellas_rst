@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
             </li>
           );
         })}</ul><Pager query={q} total={count ?? 0} size={PAGE_SIZE} /></>
-      ) : <Empty title={closed ? t("Sonuçlanan şikâyet yok", "No resolved reports") : t("Bekleyen şikâyet yok", "No reports waiting")} />}
+      ) : <Empty icon="shield-check" title={closed ? t("Sonuçlanan şikâyet yok", "No resolved reports") : t("Bekleyen şikâyet yok", "No reports waiting")} />}
     </>
   );
 }

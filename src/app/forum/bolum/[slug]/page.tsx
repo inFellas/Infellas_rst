@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { TopicList } from "@/components/topic-list";
-import { PageHead, type Query } from "@/components/ui";
+import { Band } from "@/components/art/art";
+import type { Query } from "@/components/ui";
+import { forumArt } from "@/lib/art";
 import { getT } from "@/lib/i18n";
 import { db } from "@/lib/supabase/server";
 
@@ -25,14 +27,16 @@ export default async function Page({ params, searchParams }: Props) {
   const { t, lang } = await getT();
   const name = (x: { name_tr: string; name_en: string }) => (lang === "tr" ? x.name_tr : x.name_en);
   return (
-    <div className="wrap pt-10">
-      <nav aria-label={t("Konum", "Breadcrumb")} className="mb-2 text-[0.9rem] text-ink-3"><Link className="hover:underline" href="/forum/">Forum</Link>{f.parent && <> / <Link className="hover:underline" href={`/forum/bolum/${f.parent.slug}/`}>{name(f.parent)}</Link></>}</nav>
-      <PageHead title={name(f.at)} about={lang === "tr" ? f.at.about_tr : f.at.about_en}
-        action={!f.at.staff_only && <Link className="btn btn-primary" href={`/forum/yeni/${f.parent ? `?bolum=${f.at.slug}` : ""}`}>{t("Konu aç", "New topic")}</Link>} />
+    <>
+      <Band art={forumArt((f.parent ?? f.at).slug)} seed={f.at.slug} title={name(f.at)} about={lang === "tr" ? f.at.about_tr : f.at.about_en}
+        above={<nav aria-label={t("Konum", "Breadcrumb")} className="mb-3 text-[0.92rem] font-medium text-white/85"><Link className="hover:underline" href="/forum/">Forum</Link>{f.parent && <> / <Link className="hover:underline" href={`/forum/bolum/${f.parent.slug}/`}>{name(f.parent)}</Link></>}</nav>}
+        action={!f.at.staff_only && <Link className="btn btn-light" href={`/forum/yeni/${f.parent ? `?bolum=${f.at.slug}` : ""}`}>{t("Konu aç", "New topic")}</Link>} />
+      <div className="wrap pt-8">
       <nav aria-label={t("Alt bölümler", "Boards")} className="mb-6 flex flex-wrap gap-2">
         {f.children.map((c) => <Link key={c.id} href={`/forum/bolum/${c.slug}/`} aria-current={c.id === f.at.id ? "page" : undefined} className={`btn btn-sm ${c.id === f.at.id ? "btn-on" : ""}`}>{name(c)}</Link>)}
       </nav>
       <TopicList query={await searchParams} forumIds={f.parent ? [f.at.id] : f.children.map((c) => c.id)} />
-    </div>
+      </div>
+    </>
   );
 }

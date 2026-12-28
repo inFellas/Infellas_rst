@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ApplicationRow } from "@/components/application-row";
-import { OpportunityRow } from "@/components/rows";
-import { Empty, PageHead, StartupLogo } from "@/components/ui";
+import { Band } from "@/components/art/art";
+import { DaysLeft, OpportunityRow } from "@/components/rows";
+import { Empty, StartupLogo } from "@/components/ui";
 import { fmtDate, today } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { db } from "@/lib/supabase/server";
@@ -33,8 +34,10 @@ export default async function Page() {
   ].filter((x, i, a) => a.findIndex((y) => y.href === x.href && y.title === x.title && y.at === x.at) === i).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 10);
 
   return (
-    <div className="wrap pt-10">
-      <PageHead title={t("Çalışma alanı", "Workspace")} />
+    <>
+      <Band art={{ wall: "navy", icon: "kanban" }} title={t("Çalışma alanı", "Workspace")}
+        action={upcoming[0] && <Link href={upcoming[0].href} className="group flex items-end gap-5"><DaysLeft deadline={upcoming[0].at} rolling={false} /><span className="pb-0.5 leading-tight"><span className="font-semibold group-hover:underline">{upcoming[0].title}</span>{upcoming[0].from && <><br /><span className="text-white/80">{upcoming[0].from}</span></>}</span></Link>} />
+      <div className="wrap pt-12">
       <div className="grid gap-x-14 gap-y-12 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-12">
           <section>
@@ -45,18 +48,19 @@ export default async function Page() {
                   <div className="min-w-0 flex-1"><Link className="title-link" href={`/calisma-alani/${x.slug}/`}>{x.name}</Link><p className="text-[0.92rem] text-ink-2">{x.role}</p></div>
                   <Link className="btn btn-sm" href={`/startuplar/${x.slug}/`}>{t("Tanıtım sayfası", "Public page")}</Link></li>
               ))}</ul>
-            ) : <Empty title={t("Henüz bir ekipte değilsin", "You are not on a team yet")}><Link className="link" href="/startuplar/yeni/">{t("Startup'ını ekle", "Add your startup")}</Link> {t("veya", "or")} <Link className="link" href="/ekip/">{t("bir role başvur", "apply for a role")}</Link>.</Empty>}
+            ) : <Empty icon="handshake" title={t("Henüz bir ekipte değilsin", "You are not on a team yet")}><Link className="link" href="/startuplar/yeni/">{t("Startup'ını ekle", "Add your startup")}</Link> {t("veya", "or")} <Link className="link" href="/ekip/">{t("bir role başvur", "apply for a role")}</Link>.</Empty>}
           </section>
           {!!incoming.data?.length && <section><h2 className="mb-3">{t("Karar bekleyen başvurular", "Applications waiting for you")}</h2><ul className="rows">{incoming.data.map((a) => <ApplicationRow key={a.id} a={a} />)}</ul><p className="mt-3"><Link className="link" href="/ekip/gelen-basvurular/">{t("Tüm gelen başvurular", "All received applications")}</Link></p></section>}
           {!!mine.data?.length && <section><h2 className="mb-3">{t("Başvurularım", "My applications")}</h2><ul className="rows">{mine.data.map((a) => <ApplicationRow key={a.id} a={a} />)}</ul><p className="mt-3"><Link className="link" href="/ekip/basvurularim/">{t("Tüm başvurularım", "All my applications")}</Link></p></section>}
           <section><h2 className="mb-3">{t("Kaydettiğim fırsatlar", "Saved opportunities")}</h2>
-            {opportunities.length ? <ul className="rows">{opportunities.map((o, i) => <OpportunityRow key={o.id} o={o} order={i} />)}</ul> : <Empty title={t("Kayıtlı fırsatın yok", "No saved opportunities")}>{t("Kaydettiklerin burada toplanır ve son tarihi yaklaşınca bildirim alırsın.", "Saved ones gather here, and you are notified before they close.")} <Link className="link" href="/firsatlar/">{t("Fırsatlara bak", "See opportunities")}</Link></Empty>}
+            {opportunities.length ? <ul className="rows">{opportunities.map((o, i) => <OpportunityRow key={o.id} o={o} order={i} />)}</ul> : <Empty icon="bookmark" title={t("Kayıtlı fırsatın yok", "No saved opportunities")}>{t("Kaydettiklerin burada toplanır ve son tarihi yaklaşınca bildirim alırsın.", "Saved ones gather here, and you are notified before they close.")} <Link className="link" href="/firsatlar/">{t("Fırsatlara bak", "See opportunities")}</Link></Empty>}
           </section>
         </div>
         <aside><h2 className="mb-3">{t("Yaklaşan tarihler", "Coming up")}</h2>
           {upcoming.length ? <ol className="space-y-3.5">{upcoming.map((x, i) => <li key={i}><Link className="font-medium hover:text-accent" href={x.href}>{x.title}</Link><p className="meta">{fmtDate(x.at, lang)}{x.from && `, ${x.from}`}</p></li>)}</ol> : <p className="text-ink-2">{t("Önümüzde tarih yok.", "Nothing scheduled.")}</p>}
         </aside>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

@@ -1,0 +1,220 @@
+import {
+  AmbientLight, BoxGeometry, type BufferGeometry, Color, Curve, CurvePath, DirectionalLight, DynamicDrawUsage, Group, InstancedMesh, LineCurve3, Mesh,
+  MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry,
+  PMREMGenerator, Raycaster, Scene, SphereGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
+} from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+
+/** A quarter or half circle in the ground plane. */
+class Arc extends Curve<Vector3> {
+  constructor(private x: number, private y: number, private r: number, private from: number, private to: number) { super(); }
+  getPoint(t: number, v = new Vector3()) {
+    const a = this.from + (this.to - this.from) * t;
+    return v.set(this.x + this.r * Math.cos(a), this.y + this.r * Math.sin(a), 0);
+  }
+}
+/** A straight pipe that climbs over the one it crosses. */
+class Bridge extends Curve<Vector3> {
+  getPoint(t: number, v = new Vector3()) { return v.set(-0.5 + t, 0, 0.36 * Math.sin(Math.PI * t) ** 2); }
+}
+
+const COBALT = new Color("#233bd6"), GLOW = new Color("#19c3ba"), CORAL = new Color("#ea3f22");
+const PIPE = 0.165, HALF_PI = Math.PI / 2;
+
+/** The softboxes the glaze reflects. */
+function studio(renderer: WebGLRenderer) {
+  const s = new Scene();
+  s.background = new Color("#5a68b8");
+  const box = (w: number, h: number, x: number, y: number, z: number, power: number, tint = "#ffffff") => {
+    const m = new Mesh(new BoxGeometry(w, h, 0.1), new MeshBasicMaterial({ color: new Color(tint).multiplyScalar(power) }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
+  };
+  box(9, 2.4, -6, 7, 6, 11); box(2, 9, 9, 2, 5, 5, "#fff2e6"); box(11, 1.2, 0, -9, 4, 3, "#dfe6ff");
+  const gen = new PMREMGenerator(renderer);
+  const map = gen.fromScene(s, 0.012).texture;
+  gen.dispose();
+  return map;
+}
+
+const tube = (c: Curve<Vector3>, r: number, along: number, around: number) => new TubeGeometry(c, along, r, around);
+
+/** The logo's exact outline, as pipes. One unit is one floor tile. */
+function markPipes(u: number) {
+  const p = (x: number, y: number) => new Vector3((x - 350) * u, (195 - y) * u, 0);
+  const path = new CurvePath<Vector3>();
+  const c1 = p(299.4, 290), c2 = p(425.3, 114);
+  path.add(new LineCurve3(p(241, 166), p(241, 290)));
+  path.add(new Arc(c1.x, c1.y, 58.4 * u, Math.PI, 2 * Math.PI));
+  path.add(new LineCurve3(p(357.8, 290), p(357.8, 114)));
+  path.add(new Arc(c2.x, c2.y, 67.5 * u, Math.PI, HALF_PI));
+  path.add(new LineCurve3(p(425.3, 46.5), p(462, 46.5)));
+  const r = 40.5 * u;
+  const cap = (x: number, y: number) => { const g = new SphereGeometry(r, 40, 24); const v = p(x, y); g.translate(v.x, v.y, v.z); return g; };
+  return {
+    body: mergeGeometries([tube(path, r, 150, 40), tube(new LineCurve3(p(357.8, 194), p(456, 194)), r, 4, 40), cap(241, 166), cap(462, 46.5), cap(456, 194)])!,
+    head: new SphereGeometry(44.5 * u, 56, 36), headAt: p(242, 51),
+  };
+}
+
+export type Stage = { destroy: () => void };
+
+/**
+ * A floor of glazed pipes with the logo above it. Tiles turn a quarter under the pointer, so the paths keep finding new ways to connect.
+ * `still` draws one frame and never moves.
+ */
+export function mountStage(canvas: HTMLCanvasElement, { still, onReady }: { still?: boolean; onReady?: () => void }): Stage {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  const scene = new Scene();
+  scene.background = new Color("#1628a4");
+  scene.environment = studio(renderer);
+  scene.environmentIntensity = 0.62;
+  const camera = new PerspectiveCamera(33.4, 1, 1, 40);
+
+  scene.add(new AmbientLight("#aab6ff", 0.5));
+  const sun = new DirectionalLight("#ffffff", 2.6);
+  sun.position.set(-6, 7, 11);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 8, bottom: -8, near: 2, far: 28 });
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5;
+  scene.add(sun);
+
+  const floor = new Mesh(new PlaneGeometry(60, 40), new MeshStandardMaterial({ color: "#1628a4", roughness: 0.75 }));
+  floor.position.z = -PIPE; floor.receiveShadow = true;
+  scene.add(floor);
+
+  // Tiles
+  const nx = 25, ny = 15;
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+  const tiles = Array.from({ length: nx * ny }, (_, i) => ({
+    x: (i % nx) - (nx - 1) / 2, y: Math.floor(i / nx) - (ny - 1) / 2, bridge: rnd() < 0.13, a: Math.floor(rnd() * 4) * HALF_PI, goal: 0, glow: 0, slot: 0, moving: false,
+  }));
+  for (const t of tiles) t.goal = t.a;
+  const glaze = () => new MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const pair = mergeGeometries([tube(new Arc(-0.5, -0.5, 0.5, 0, HALF_PI), PIPE, 14, 14), tube(new Arc(0.5, 0.5, 0.5, Math.PI, 1.5 * Math.PI), PIPE, 14, 14)])!;
+  const cross = mergeGeometries([tube(new LineCurve3(new Vector3(0, -0.5, 0), new Vector3(0, 0.5, 0)), PIPE, 1, 14), tube(new Bridge(), PIPE, 18, 14)])!;
+  const mesh = (g: BufferGeometry, n: number) => {
+    const m = new InstancedMesh(g, glaze(), n);
+    m.instanceMatrix.setUsage(DynamicDrawUsage); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
+    return m;
+  };
+  const pairs = mesh(pair, tiles.filter((t) => !t.bridge).length), crosses = mesh(cross, tiles.filter((t) => t.bridge).length);
+  let np = 0, nc = 0;
+  for (const t of tiles) t.slot = t.bridge ? nc++ : np++;
+  const dummy = new Object3D(), tint = new Color();
+  const place = (t: (typeof tiles)[number]) => {
+    const left = t.goal - t.a;
+    dummy.position.set(t.x, t.y, Math.sin(Math.min(1, Math.abs(left) / HALF_PI) * Math.PI) * 0.22);
+    dummy.rotation.z = t.a;
+    dummy.updateMatrix();
+    const m = t.bridge ? crosses : pairs;
+    m.setMatrixAt(t.slot, dummy.matrix);
+    m.setColorAt(t.slot, tint.copy(COBALT).lerp(GLOW, t.glow));
+    m.instanceMatrix.needsUpdate = true;
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  };
+  tiles.forEach(place);
+  const turn = (t: (typeof tiles)[number] | undefined, glow = 1) => {
+    if (!t || Math.abs(t.goal - t.a) > 0.05) return;
+    t.goal += HALF_PI; t.glow = Math.max(t.glow, glow); t.moving = true;
+  };
+
+  // Logo
+  const logo = new Group(), u = 0.0094;
+  const { body, head, headAt } = markPipes(u);
+  const porcelain = new MeshPhysicalMaterial({ color: "#f1f3ff", roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03 });
+  const bodyMesh = new Mesh(body, porcelain);
+  const headMesh = new Mesh(head, new MeshPhysicalMaterial({ color: CORAL, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03 }));
+  headMesh.position.copy(headAt);
+  for (const m of [bodyMesh, headMesh]) { m.castShadow = m.receiveShadow = true; logo.add(m); }
+  scene.add(logo);
+
+  // Framing: the logo sits on the right of a wide screen and at the bottom of a tall one.
+  const frame = () => {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    const tall = w / h < 1.05;
+    camera.fov = tall ? 40 : 33.4;
+    const halfW = Math.tan((camera.fov * Math.PI) / 360) * 11.1 * camera.aspect;
+    logo.position.set(tall ? 0 : Math.min(halfW * 0.5, 5), tall ? -2 : 0.12, 0.72);
+    logo.scale.setScalar(tall ? 0.86 : Math.min(1.12, 0.62 + halfW * 0.08));
+    camera.position.set(0, -3.4, 10.6);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+  };
+  frame();
+
+  // Pointer
+  const pointer = new Vector2(9, 9), ray = new Raycaster(), ground = new Plane(new Vector3(0, 0, 1), 0), at = new Vector3();
+  let inside = false, lastTile = -1, hop = 0;
+  const move = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!inside) return;
+    pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
+    ray.setFromCamera(pointer, camera);
+    if (!ray.ray.intersectPlane(ground, at)) return;
+    const i = Math.round(at.x + (nx - 1) / 2), j = Math.round(at.y + (ny - 1) / 2);
+    const k = i >= 0 && i < nx && j >= 0 && j < ny ? j * nx + i : -1;
+    if (k !== lastTile) { lastTile = k; turn(tiles[k]); }
+  };
+  const press = (e: PointerEvent) => {
+    move(e);
+    if (!inside) return;
+    ray.setFromCamera(pointer, camera);
+    if (ray.intersectObject(logo, true).length) { hop = 1; return; }
+    const near = tiles.filter((t) => Math.hypot(t.x - at.x, t.y - at.y) < 2.1);
+    near.forEach((t) => setTimeout(() => turn(t, 1 - Math.hypot(t.x - at.x, t.y - at.y) / 3), Math.hypot(t.x - at.x, t.y - at.y) * 110));
+  };
+
+  // Loop: runs only while the stage is on screen.
+  let raf = 0, last = 0, clock = 0, idle = 0, shown = true, first = true;
+  const lean = new Vector2();
+  const draw = (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+    last = now; clock += dt; idle -= dt;
+    if (idle < 0) { idle = 0.55; const v = tiles[Math.floor(Math.random() * tiles.length)]; turn(v, 0.35); }
+    for (const t of tiles) {
+      if (!t.moving) continue;
+      const left = t.goal - t.a;
+      t.a += left * (1 - Math.exp(-dt * 9));
+      t.glow = Math.max(0, t.glow - dt * 0.32);
+      if (Math.abs(left) < 0.002) t.a = t.goal;
+      if (t.a === t.goal && t.glow === 0) { t.a = t.goal %= Math.PI * 2; t.moving = false; }
+      place(t);
+    }
+    hop = Math.max(0, hop - dt * 1.3);
+    lean.lerp(inside ? pointer : new Vector2(0, 0), 1 - Math.exp(-dt * 4));
+    logo.rotation.set(-lean.y * 0.2 + Math.sin(clock * 0.7) * 0.03, lean.x * 0.26 + Math.sin(clock * 0.5) * 0.04, Math.sin(clock * 0.4) * 0.015);
+    logo.position.z = 0.78 + Math.sin(clock * 0.9) * 0.07;
+    headMesh.position.set(headAt.x + lean.x * 0.07, headAt.y + lean.y * 0.05 + Math.abs(Math.sin(hop * Math.PI * 2)) * hop * 0.75, headAt.z);
+    camera.position.x = lean.x * 0.35; camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+    if (first) { first = false; onReady?.(); }
+    raf = still ? 0 : requestAnimationFrame(draw);
+  };
+  const run = () => { cancelAnimationFrame(raf); raf = 0; if (shown && !document.hidden) { last = 0; raf = requestAnimationFrame(draw); } };
+  const seen = new IntersectionObserver(([e]) => { shown = e.isIntersecting; run(); });
+  seen.observe(canvas);
+  const sized = new ResizeObserver(() => { frame(); if (still) run(); });
+  sized.observe(canvas);
+  document.addEventListener("visibilitychange", run);
+  if (!still) { addEventListener("pointermove", move, { passive: true }); canvas.parentElement?.addEventListener("pointerdown", press); }
+
+  return {
+    destroy() {
+      cancelAnimationFrame(raf); seen.disconnect(); sized.disconnect();
+      document.removeEventListener("visibilitychange", run);
+      removeEventListener("pointermove", move); canvas.parentElement?.removeEventListener("pointerdown", press);
+      scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshStandardMaterial).dispose(); } });
+      scene.environment?.dispose(); renderer.dispose();
+    },
+  };
+}

@@ -2,17 +2,22 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { fmtAgo, fmtDateTime, imageUrl } from "@/lib/format";
 import { getT } from "@/lib/i18n";
+import { hash, wallOf } from "@/lib/art";
 import { pick, type Label, type Lang } from "@/lib/lang";
+import { wallStyle } from "./art/art";
 
 export type Person = { username: string; full_name: string; avatar_path: string | null } | null;
 
+/** A member without a photo is a glazed ball, like the dot on the logo's "i". */
+const GLAZES = [["#5b74ff", "#1f37d6", "#111f86"], ["#2fc4bb", "#08706d", "#04403f"], ["#ff7a5c", "#bd2f14", "#741705"], ["#5865ad", "#18226a", "#070c30"]];
 export function Avatar({ person, size = 36 }: { person: Person; size?: number }) {
-  const style = { width: size, height: size, fontSize: size * 0.38 };
+  const style = { width: size, height: size, fontSize: size * 0.36 };
   if (person?.avatar_path)
     return <img src={imageUrl(person.avatar_path)} alt="" style={style} loading="lazy" className="shrink-0 rounded-full object-cover" />;
   const initials = person ? person.full_name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toLocaleUpperCase("tr") : "";
+  const [light, base, dark] = person ? GLAZES[hash(person.username) % GLAZES.length] : ["#dfe4f3", "#aab2ca", "#7d86a3"];
   return (
-    <span aria-hidden="true" style={style} className="inline-flex shrink-0 items-center justify-center rounded-full bg-wash font-semibold text-ink-2">
+    <span aria-hidden="true" style={{ ...style, background: `radial-gradient(circle at 32% 22%, ${light} 0%, ${base} 48%, ${dark} 100%)` }} className="inline-flex shrink-0 items-center justify-center rounded-full font-bold tracking-tight text-white">
       {initials}
     </span>
   );
@@ -24,11 +29,11 @@ export async function PersonLink({ person, className = "title-link" }: { person:
   return <Link href={`/uye/${person.username}/`} className={className}>{person.full_name}</Link>;
 }
 
-export function StartupLogo({ name, path, size = 48 }: { name: string; path: string | null; size?: number }) {
-  const style = { width: size, height: size, fontSize: size * 0.42 };
-  if (path) return <img src={imageUrl(path)} alt="" loading="lazy" style={style} className="shrink-0 rounded-lg border border-line object-cover" />;
+export function StartupLogo({ name, path, size = 52, className = "" }: { name: string; path: string | null; size?: number; className?: string }) {
+  const style = { width: size, height: size, fontSize: size * 0.5, borderRadius: Math.max(8, size * 0.24) };
+  if (path) return <img src={imageUrl(path)} alt="" loading="lazy" style={style} className={`shrink-0 border border-line bg-white object-cover ${className}`} />;
   return (
-    <span aria-hidden="true" style={style} className="inline-flex shrink-0 items-center justify-center rounded-lg border border-line bg-wash font-semibold text-ink-2">
+    <span aria-hidden="true" style={{ ...style, ...wallStyle(wallOf(name), name), backgroundSize: "900%" }} className={`display inline-flex shrink-0 items-center justify-center text-white [text-shadow:0_2px_6px_rgb(5_8_40/0.6)] ${className}`}>
       {name.trim()[0]?.toLocaleUpperCase("tr")}
     </span>
   );
@@ -46,21 +51,25 @@ export async function Ago({ at, edited }: { at: string; edited?: string | null }
 
 export function PageHead({ title, about, action }: { title: string; about?: string; action?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
       <div>
         <h1>{title}</h1>
-        {about && <p className="mt-1.5 max-w-[62ch] text-ink-2">{about}</p>}
+        {about && <p className="mt-2.5 max-w-[62ch] text-[1.03rem] text-ink-2">{about}</p>}
       </div>
       {action}
     </div>
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
+export function Empty({ title, children, icon = "compass" }: { title: string; children?: React.ReactNode; icon?: string }) {
   return (
-    <div className="rounded-xl bg-wash px-6 py-10">
-      <p className="font-semibold">{title}</p>
-      {children && <div className="mt-1.5 max-w-[60ch] text-ink-2">{children}</div>}
+    <div className="wall on-dark flex items-center gap-6 rounded-3xl px-6 py-8 text-white sm:px-10" style={{ ...wallStyle("navy", title), backgroundSize: "80rem" }}>
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#0a1140_30%,#0a114099)]" />
+      <img src={`/art/i/${icon}.webp`} alt="" width={420} height={420} className="wall-object -my-4 hidden size-32 sm:block" />
+      <div>
+        <p className="text-[1.15rem] font-[680] [font-stretch:115%]">{title}</p>
+        {children && <div className="mt-1.5 max-w-[60ch] text-white/85 [&_.link]:text-white [&_.link]:decoration-white/50">{children}</div>}
+      </div>
     </div>
   );
 }

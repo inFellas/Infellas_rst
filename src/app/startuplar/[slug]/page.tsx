@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { addPost, removeMember, setRoleOpen, toggleFollow } from "@/app/actions/content";
+import { Band } from "@/components/art/art";
 import { ActionButton, ActionForm, Reveal } from "@/components/form";
 import { PostItem } from "@/components/post-item";
 import { ReportButton } from "@/components/report";
 import { RoleForm } from "@/components/role-form";
 import { Avatar, one, Pager, pageOf, PersonLink, StartupLogo, type Query } from "@/components/ui";
+import { FIELD_ART } from "@/lib/art";
 import { host, imageUrl } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
@@ -47,29 +49,23 @@ export default async function Page({ params, searchParams }: Props) {
   const open = s.roles.filter((r) => r.is_open), closed = s.roles.filter((r) => !r.is_open);
 
   return (
-    <div className="wrap pt-10">
+    <>
+      <Band art={FIELD_ART[s.field as keyof typeof FIELD_ART]} image={s.cover_path} name={s.slug} seed={s.slug} title={s.name} about={<p className="text-[1.15rem] text-white">{s.tagline}</p>}
+        above={<StartupLogo name={s.name} path={s.logo_path} size={76} className="mb-5 border-3! border-white! bg-white" />}
+        action={<>
+          {inTeam && <Link className="btn btn-light" href={`/calisma-alani/${s.slug}/`}>{t("Çalışma alanı", "Workspace")}</Link>}
+          {isOwner && <Link className="btn btn-ghost" href={`${path}duzenle/`}>{t("Düzenle", "Edit")}</Link>}
+          {!inTeam && (viewer
+            ? <ActionButton action={toggleFollow.bind(null, s.id, !following)} pressed={following} className={following ? "btn btn-ghost" : "btn btn-light"}>{following ? t("Takip ediliyor", "Following") : t("Takip et", "Follow")}</ActionButton>
+            : <Link className="btn btn-light" href={signInPath(path)}>{t("Takip et", "Follow")}</Link>)}
+        </>} />
+      <div className="wrap pt-10">
       {one(q, "yeni") && isOwner && (
         <p role="status" className="notice mb-6 bg-ok-wash text-ok">{t("Startup'ın yayında. Ekip arıyorsan aşağıdan ilk rolünü yayımla.", "Your startup is live. If you need people, publish your first role below.")}</p>
       )}
-      {s.cover_path && <img src={imageUrl(s.cover_path)} alt="" className="mb-7 aspect-[4/1] w-full rounded-xl object-cover" />}
-      <div className="flex flex-wrap items-start gap-5">
-        <StartupLogo name={s.name} path={s.logo_path} size={72} />
-        <div className="min-w-0 flex-1 basis-72">
-          <h1>{s.name}</h1>
-          <p className="mt-1 max-w-[62ch] text-[1.08rem] text-ink-2">{s.tagline}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {inTeam && <Link className="btn" href={`/calisma-alani/${s.slug}/`}>{t("Çalışma alanı", "Workspace")}</Link>}
-          {isOwner && <Link className="btn" href={`${path}duzenle/`}>{t("Düzenle", "Edit")}</Link>}
-          {!inTeam && (viewer
-            ? <ActionButton action={toggleFollow.bind(null, s.id, !following)} pressed={following} className={following ? "btn btn-on" : "btn"}>{following ? t("Takip ediliyor", "Following") : t("Takip et", "Follow")}</ActionButton>
-            : <Link className="btn" href={signInPath(path)}>{t("Takip et", "Follow")}</Link>)}
-        </div>
-      </div>
-
-      <div className="mt-10 grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_19rem]">
+      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[1fr_19rem]">
         <div className="min-w-0 space-y-12">
-          <div className="space-y-7">
+          <div className="space-y-9">
             <section><h2>{t("Sorun", "Problem")}</h2><p className="prose-text mt-1.5">{s.problem}</p></section>
             <section><h2>{t("Çözüm", "Solution")}</h2><p className="prose-text mt-1.5">{s.solution}</p></section>
             <section><h2>{t("Kimin için", "Who it is for")}</h2><p className="prose-text mt-1.5">{s.audience}</p></section>
@@ -161,6 +157,7 @@ export default async function Page({ params, searchParams }: Props) {
           {!isOwner && <ReportButton type="startup" id={s.id} signedIn={!!viewer} />}
         </aside>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

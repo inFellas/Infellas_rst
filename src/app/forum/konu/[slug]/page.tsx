@@ -4,12 +4,14 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { CircleCheck, Lock, Pin, ThumbsUp } from "lucide-react";
 import { addReply, chooseSolution, deleteReply, deleteTopic, editReply, react, setSolved, toggleTopicFollow, toggleVote } from "@/app/actions/forum";
+import { Cover } from "@/components/art/art";
 import { Editor, MarkRead, QuoteButton } from "@/components/editor";
 import { ActionButton, ActionForm, Reveal } from "@/components/form";
 import { Markdown } from "@/components/markdown";
 import { ModerateReply, ModerateTopic } from "@/components/moderation";
 import { ReportButton } from "@/components/report";
 import { Ago, Avatar, one, Pager, pageOf, PersonLink, type Query } from "@/components/ui";
+import { forumArt } from "@/lib/art";
 import { fmtDate, fmtNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
@@ -82,11 +84,14 @@ export default async function Page({ params, searchParams }: Props) {
   return (
     <div className="wrap pt-10">
       <MarkRead id={x.id} />
-      <nav aria-label={t("Konum", "Breadcrumb")} className="mb-2 text-[0.9rem] text-ink-3">
+      <nav aria-label={t("Konum", "Breadcrumb")} className="mb-4 text-[0.92rem] font-medium text-ink-3">
         <Link className="hover:underline" href="/forum/">Forum</Link>{parent && <> / <Link className="hover:underline" href={`/forum/bolum/${parent.slug}/`}>{name(parent)}</Link></>} / <Link className="hover:underline" href={`/forum/bolum/${x.forum.slug}/`}>{name(x.forum)}</Link>
       </nav>
-      <h1 className="max-w-[40ch] break-words">{x.title}</h1>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-5">
+        <Cover art={forumArt((parent ?? x.forum).slug)} seed={x.slug} iconClass="inset-0 m-auto h-[104%]" className="size-20 shrink-0 rounded-2xl max-sm:hidden" />
+        <h1 className="max-w-[34ch] text-[clamp(1.6rem,3.4vw,2.5rem)] leading-[1.08] break-words">{x.title}</h1>
+      </div>
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         <span className="tag">{pick(TOPIC_KINDS[x.kind as keyof typeof TOPIC_KINDS], lang)}</span>
         {x.solved && <span className="tag tag-ok gap-1"><CircleCheck size={13} aria-hidden="true" />{t("Çözüldü", "Solved")}</span>}
         {x.pinned && <span className="tag tag-accent gap-1"><Pin size={13} aria-hidden="true" />{t("Sabit", "Pinned")}</span>}

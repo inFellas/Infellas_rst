@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { EventForm } from "@/components/event-form";
-import { PageHead } from "@/components/ui";
+import { Desk } from "@/components/art/art";
 import { getT } from "@/lib/i18n";
 import { db } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/viewer";
@@ -13,5 +13,5 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const { data } = await (await db()).from("events").select("*").eq("slug", slug).eq("owner_id", viewer.id).maybeSingle();
   if (!data) notFound();
   const { t } = await getT();
-  return <div className="wrap pt-10"><PageHead title={t("Etkinliği düzenle", "Edit event")} /><EventForm e={data} /></div>;
+  return <Desk art={{ wall: "mercan", icon: "calendar-days" }} title={t("Etkinliği düzenle", "Edit event")}><EventForm e={data} /></Desk>;
 }

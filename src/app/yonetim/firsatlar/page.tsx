@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
             <ActionButton className="btn btn-sm" action={patchOpportunity.bind(null, o.id, { published: !o.published })}>{o.published ? t("Yayından kaldır", "Unpublish") : t("Yayımla", "Publish")}</ActionButton>
           </li>
         ))}</ul><Pager query={q} total={count ?? 0} size={PAGE_SIZE} /></>
-      ) : <Empty title={t("Fırsat bulunamadı", "No opportunities found")} />}
+      ) : <Empty icon="search" title={t("Fırsat bulunamadı", "No opportunities found")} />}
     </>
   );
 }

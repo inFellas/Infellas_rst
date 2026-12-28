@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Band } from "@/components/art/art";
 import { getT } from "@/lib/i18n";
 import { pick, type Label } from "@/lib/lang";
 
@@ -25,9 +26,9 @@ export default async function Page() {
   const { t, lang } = await getT();
   const p = (tr: string, en: string) => <p>{t(tr, en)}</p>;
   return (
-    <article className="wrap pt-10"><div className="max-w-[52rem] space-y-9 [&_h2]:mb-2 [&_p+p]:mt-3 [&_p]:max-w-[68ch]">
-      <header><h1>{t("Gizlilik politikası", "Privacy policy")}</h1><p className="meta mt-2">{t("Son güncelleme: 29 Aralık 2026", "Last updated: 29 December 2026")}</p>
-        <p className="mt-5 text-[1.06rem]">{t("Verini satmayız, reklam göstermeyiz ve seni takip etmeyiz. Aşağıda neyi neden tuttuğumuz, kimin gördüğü ve nasıl sileceğin yazar.", "We do not sell your data, show ads or track you. Below is what we store and why, who sees it and how you delete it.")}</p></header>
+    <article><Band art={{ wall: "turq", icon: "shield-check" }} title={t("Gizlilik politikası", "Privacy policy")} about={t("Son güncelleme: 29 Aralık 2026", "Last updated: 29 December 2026")} /><div className="wrap pt-12"><div className="max-w-[52rem] space-y-9 [&_h2]:mb-2 [&_p+p]:mt-3 [&_p]:max-w-[68ch]">
+      <header>
+        <p className="text-[1.15rem]">{t("Verini satmayız, reklam göstermeyiz ve seni takip etmeyiz. Aşağıda neyi neden tuttuğumuz, kimin gördüğü ve nasıl sileceğin yazar.", "We do not sell your data, show ads or track you. Below is what we store and why, who sees it and how you delete it.")}</p></header>
       <section><h2>{t("Hangi veriyi neden tutuyoruz, kim görüyor?", "What we store, why, and who sees it")}</h2>
         <ul className="rows mt-4">{DATA.map(([what, why, who]) => <li key={what[0]} className="grid gap-x-8 gap-y-1 py-4 sm:grid-cols-[1fr_1.4fr]"><p className="font-semibold">{pick(what, lang)}</p><div><p>{pick(why, lang)}</p><p className="mt-1! text-ink-2"><span className="font-medium">{t("Görenler:", "Seen by:")}</span> {pick(who, lang)}</p></div></li>)}</ul></section>
       <section><h2>{t("Google veya GitHub ile giriş", "Signing in with Google or GitHub")}</h2>{p("Bu hizmetlerden yalnızca adını, doğrulanmış e-posta adresini ve hesap kimliğini alırız. Dosyalarına, kodlarına veya kişilerine erişmeyiz.", "From these services we receive only your name, verified e-mail address and account ID. We do not access your files, code or contacts.")}</section>
@@ -38,6 +39,6 @@ export default async function Page() {
         {p("Hesabını sildiğinde profilin, startup'ların, başvuruların ve yüklediğin görseller hemen ve kalıcı olarak silinir. Forum yazıların, yorumların ve başka ekiplerde yazdıkların, konuşmalar bozulmasın diye \"Silinmiş üye\" adıyla kalır ve seninle ilişkilendirilmez. Bunların da silinmesini istersen hesabını kapatmadan önce tek tek silebilirsin. Yedek kopyalar, barındırma hizmetinin yedekleme süresi dolunca silinir.", "When you delete your account, your profile, startups, applications and uploaded images are deleted at once and for good. Your forum posts, comments and what you wrote in other teams stay under the name \"Deleted member\" so conversations still make sense, and are no longer linked to you. If you want those gone too, delete them before closing your account. Backup copies are removed when the hosting service's backup period ends.")}</section>
       <section><h2>{t("Hakların", "Your rights")}</h2>{p("6698 sayılı KVKK ve GDPR'a göre verini öğrenme, düzeltme, silme ve işlenmesine itiraz etme hakkın vardır. Bunların çoğunu ayarlardan kendin yapabilirsin.", "Under Turkish law no. 6698 (KVKK) and the GDPR you have the right to access, correct, delete and object to the processing of your data. You can do most of this yourself in settings.")}</section>
       <section><h2>{t("Değişiklikler", "Changes")}</h2>{p("Bu politika değişirse yeni hâli ve tarihi bu sayfada yayımlanır.", "If this policy changes, the new version and its date are published on this page.")}</section>
-    </div></article>
+    </div></div></article>
   );
 }

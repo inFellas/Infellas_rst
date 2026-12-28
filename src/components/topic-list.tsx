@@ -72,7 +72,7 @@ export async function TopicList({ query: q, forumIds, empty }: { query: Query; f
         <select name="sira" defaultValue={sort} className="field" aria-label={t("Sıralama", "Order")}><option value="">{t("Son yanıta göre", "Latest activity")}</option><option value="yeni">{t("En yeni konular", "Newest")}</option><option value="oy">{t("En çok oy alanlar", "Most helpful")}</option></select>
         <select name="tur" defaultValue={one(q, "tur")} className="field" aria-label={t("Tür", "Type")}><option value="">{t("Soru ve tartışma", "All types")}</option><option value="soru">{t("Yalnız sorular", "Questions")}</option><option value="tartisma">{t("Yalnız tartışmalar", "Discussions")}</option></select>
         <select name="durum" defaultValue={one(q, "durum")} className="field" aria-label={t("Durum", "Status")}><option value="">{t("Her durum", "Any status")}</option><option value="acik">{t("Çözüm bekleyen", "Unsolved")}</option><option value="cozuldu">{t("Çözüldü", "Solved")}</option></select>
-        <label className="flex items-center gap-2 text-[0.92rem]"><input type="checkbox" name="yanitsiz" value="1" defaultChecked={!!one(q, "yanitsiz")} className="size-4.5 accent-accent" />{t("Yanıtsız", "Unanswered")}</label>
+        <label className="check"><input type="checkbox" name="yanitsiz" value="1" defaultChecked={!!one(q, "yanitsiz")} className="size-4.5 accent-accent" />{t("Yanıtsız", "Unanswered")}</label>
       </FilterForm>
       {one(q, "etiket") && <p className="mb-4">{t("Etiket:", "Tag:")} <strong>#{one(q, "etiket")}</strong> <Link className="link ml-2" href="/forum/konular/">{t("Kaldır", "Clear")}</Link></p>}
       {error ? <LoadError /> : data.length ? (
@@ -80,8 +80,8 @@ export async function TopicList({ query: q, forumIds, empty }: { query: Query; f
           <ul className="rows">{data.map((x) => <TopicRow key={x.id} x={x} board={forumIds?.length !== 1} unread={!reads || !((reads.get(x.id) ?? "") >= x.last_post_at)} />)}</ul>
           <Pager query={q} total={count ?? 0} size={PAGE_SIZE} />
         </>
-      ) : filtered ? <Empty title={t("Aramana uyan konu yok", "No topic matches")}>{t("Yazımı kontrol et, filtreleri azalt veya yeni bir konu aç.", "Check the spelling, remove filters or open a new topic.")}</Empty>
-        : empty ?? <Empty title={t("Burada henüz konu yok", "No topics here yet")}><span className="inline-flex items-center gap-2"><MessageSquare size={16} aria-hidden="true" />{t("İlk konuyu açabilirsin.", "You can open the first one.")}</span></Empty>}
+      ) : filtered ? <Empty icon="search" title={t("Aramana uyan konu yok", "No topic matches")}>{t("Yazımı kontrol et, filtreleri azalt veya yeni bir konu aç.", "Check the spelling, remove filters or open a new topic.")}</Empty>
+        : empty ?? <Empty icon="messages-square" title={t("Burada henüz konu yok", "No topics here yet")}><span className="inline-flex items-center gap-2"><MessageSquare size={16} aria-hidden="true" />{t("İlk konuyu açabilirsin.", "You can open the first one.")}</span></Empty>}
     </>
   );
 }

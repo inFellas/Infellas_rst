@@ -17,7 +17,7 @@ const KINDS: [string, Label][] = [
 async function Period({ now, before }: { now: number; before: number }) {
   const { t, lang } = await getT();
   return (
-    <td className="px-3 py-3 text-right tabular-nums"><span className="font-semibold">{fmtNumber(now, lang)}</span><span className="meta block">{t(`önceki ${fmtNumber(before, lang)}`, `before ${fmtNumber(before, lang)}`)}</span></td>
+    <td className="px-3 py-3 text-right"><span className="font-semibold">{fmtNumber(now, lang)}</span><span className="meta block">{t(`önceki ${fmtNumber(before, lang)}`, `before ${fmtNumber(before, lang)}`)}</span></td>
   );
 }
 
@@ -35,7 +35,7 @@ async function Bars({ title, from, values }: { title: string; from: Record<strin
               <dt className="text-[0.92rem] text-ink-2">{pick(label, lang)}</dt>
               <dd className="flex items-center gap-2" title={`${pick(label, lang)}: ${n(values[k] ?? 0)} (${Math.round(((values[k] ?? 0) / sum) * 100)}%)`}>
                 <span aria-hidden="true" className="h-3.5 rounded-r bg-accent" style={{ width: `${((values[k] ?? 0) / max) * 80}%` }} />
-                <span className="text-[0.92rem] tabular-nums">{n(values[k] ?? 0)}</span>
+                <span className="text-[0.92rem]">{n(values[k] ?? 0)}</span>
               </dd>
             </div>
           ))}
@@ -63,7 +63,7 @@ export default async function Page() {
         <h2 className="mb-3">{t("Toplamlar ve yeni kayıtlar", "Totals and new records")}</h2>
         <div className="overflow-x-auto"><table className="w-full min-w-[38rem]">
           <thead className="border-b border-line text-[0.88rem] text-ink-2"><tr><th className="py-2 text-left font-medium" scope="col"><span className="sr-only">{t("Tür", "Kind")}</span></th>{[t("Toplam", "Total"), t("Son 7 gün", "Last 7 days"), t("Son 30 gün", "Last 30 days"), t("Son 12 hafta", "Last 12 weeks")].map((h) => <th key={h} scope="col" className="px-3 py-2 text-right font-medium">{h}</th>)}</tr></thead>
-          <tbody className="divide-y divide-line border-b border-line">{KINDS.map(([k, label]) => { const c = x.counts[k]; return <tr key={k}><th scope="row" className="py-3 text-left font-medium">{pick(label, lang)}</th><td className="px-3 py-3 text-right text-lg font-semibold tabular-nums">{n(c.total)}</td><Period now={c.d7} before={c.d7p} /><Period now={c.d30} before={c.d30p} /><Period now={c.w12} before={c.w12p} /></tr>; })}</tbody>
+          <tbody className="divide-y divide-line border-b border-line">{KINDS.map(([k, label]) => { const c = x.counts[k]; return <tr key={k}><th scope="row" className="py-3 text-left font-medium">{pick(label, lang)}</th><td className="px-3 py-3 text-right text-lg font-semibold">{n(c.total)}</td><Period now={c.d7} before={c.d7p} /><Period now={c.d30} before={c.d30p} /><Period now={c.w12} before={c.w12p} /></tr>; })}</tbody>
         </table></div>
         <p className="hint">{t("\"Önceki\", aynı uzunluktaki bir önceki dönemdir.", "\"Before\" is the previous period of the same length.")}</p>
       </section>

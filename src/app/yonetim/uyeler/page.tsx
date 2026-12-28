@@ -24,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
               : <ActionButton className="btn btn-sm text-nar" action={setBlocked.bind(null, m.id, true)} confirm={{ title: t(`${m.full_name} engellensin mi?`, `Block ${m.full_name}?`), body: t("Siteyi okuyabilir ve kendi içeriğini silebilir; yeni içerik ekleyemez, başvuramaz ve mesaj yazamaz.", "They can read the site and delete their own content, but cannot post, apply or send messages."), yes: t("Engelle", "Block") }}>{t("Engelle", "Block")}</ActionButton>)}
           </li>
         ))}</ul><Pager query={q} total={Number(data[0].total)} size={PAGE_SIZE} /></>
-      ) : <Empty title={t("Üye bulunamadı", "No members found")} />}
+      ) : <Empty icon="search" title={t("Üye bulunamadı", "No members found")} />}
     </>
   );
 }

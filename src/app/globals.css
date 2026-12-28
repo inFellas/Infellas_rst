@@ -1,95 +1,132 @@
 @import "tailwindcss";
 
+/* The palette of an İznik tile: cobalt, turquoise, coral and saffron on porcelain. */
 @theme {
-  --color-ink: #141a1b;
-  --color-ink-2: #465153;
-  --color-ink-3: #647072;
-  --color-line: #dde3e3;
-  --color-line-2: #b9c3c3;
-  --color-wash: #f4f6f6;
-  --color-accent: #00667a;
-  --color-accent-wash: #e2f0f2;
-  --color-nar: #b01f3e;
-  --color-nar-wash: #fbebee;
-  --color-ok: #1f6b49;
-  --color-ok-wash: #e5f2eb;
-  --color-warn: #7d5200;
-  --color-warn-wash: #fbf0da;
-  --font-sans: var(--font-instrument), system-ui, sans-serif;
+  --color-ink: #0b1030;
+  --color-ink-2: #454b67;
+  --color-ink-3: #626984;
+  --color-line: #e2e6f2;
+  --color-line-2: #c2c9de;
+  --color-wash: #f3f5fc;
+  --color-accent: #1f37d6;
+  --color-accent-wash: #e8ecff;
+  --color-deep: #1628a4;
+  --color-navy: #0a1140;
+  --color-turq: #0a7a77;
+  --color-mercan: #c43116;
+  --color-safran: #f4a91d;
+  --color-nar: #c02c10;
+  --color-nar-wash: #ffece6;
+  --color-ok: #0a7059;
+  --color-ok-wash: #dff5ee;
+  --color-warn: #7a5000;
+  --color-warn-wash: #fdf0d3;
+  --font-sans: var(--font-mona), system-ui, sans-serif;
+  --ease-turn: cubic-bezier(0.22, 0.9, 0.24, 1);
 }
 
 @layer base {
-  html { scroll-padding-top: 5rem; }
+  html { scroll-padding-top: 5.5rem; }
   body { @apply bg-white text-ink antialiased; font-size: 0.9688rem; line-height: 1.55; }
-  h1, h2, h3 { font-stretch: 92%; letter-spacing: -0.012em; text-wrap: balance; }
-  h1 { @apply text-[1.9rem] leading-tight font-semibold; }
-  h2 { @apply text-xl leading-snug font-semibold; }
-  h3 { @apply text-base font-semibold; }
+  h1, h2, h3 { text-wrap: balance; }
+  h1 { @apply display text-[clamp(2.1rem,4.6vw,3.4rem)] leading-[1.02]; }
+  h2 { font-stretch: 118%; letter-spacing: -0.022em; @apply text-[1.4rem] leading-[1.15] font-[680]; }
+  h3 { font-stretch: 108%; letter-spacing: -0.012em; @apply text-[1.05rem] leading-snug font-[650]; }
   button, [role="button"], summary, select { cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
-  ::selection { background: var(--color-accent-wash); }
-  dialog::backdrop { background: rgb(20 26 27 / 0.45); }
+  :focus-visible { outline: 2.5px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
+  .on-dark :focus-visible { outline-color: #fff; }
+  ::selection { background: #cfd8ff; }
+  dialog::backdrop { background: rgb(10 17 64 / 0.55); }
 }
 
+@utility display { font-stretch: 125%; font-weight: 700; letter-spacing: -0.032em; }
+
 @layer components {
-  .wrap { @apply mx-auto w-full max-w-[74rem] px-4 sm:px-6; }
-  .narrow { @apply max-w-[44rem]; }
+  .wrap { @apply mx-auto w-full max-w-[80rem] px-4 sm:px-8; }
+  .narrow { @apply max-w-[46rem]; }
 
   /* Pills are reserved for things you press, echoing the round strokes of the logo. */
-  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-line-2 bg-white px-4 text-[0.92rem] font-medium whitespace-nowrap text-ink transition-colors hover:border-ink disabled:cursor-default disabled:opacity-50; }
-  .btn-primary { @apply border-ink bg-ink text-white hover:bg-[#2b3638]; }
-  .btn-danger { @apply border-nar bg-nar text-white hover:bg-[#8f1832]; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line-2 bg-white px-5 text-[0.93rem] font-semibold whitespace-nowrap text-ink transition-[background-color,border-color,color,transform] duration-200 hover:border-ink active:scale-[0.97] disabled:cursor-default disabled:opacity-50; }
+  .btn-primary { @apply border-accent bg-accent text-white hover:border-deep hover:bg-deep; }
+  .btn-light { @apply border-white bg-white text-ink hover:border-safran hover:bg-safran; }
+  .btn-ghost { @apply border-white/45 bg-white/10 text-white backdrop-blur-sm hover:border-white hover:bg-white hover:text-ink; }
+  .btn-danger { @apply border-nar bg-nar text-white hover:border-[#96200a] hover:bg-[#96200a]; }
   .btn-on { @apply border-accent bg-accent-wash text-accent; }
-  .btn-sm { @apply min-h-8 px-3 text-[0.84rem]; }
-  .btn-text { @apply inline-flex min-h-8 items-center gap-1.5 rounded text-[0.86rem] font-medium text-ink-2 hover:text-ink hover:underline; }
-  .icon-btn { @apply inline-flex size-10 items-center justify-center rounded-full text-ink-2 hover:bg-wash hover:text-ink; }
+  .btn-lg { @apply min-h-13 px-7 text-[1.02rem]; }
+  .btn-sm { @apply min-h-9 px-3.5 text-[0.85rem]; }
+  .btn-text { @apply inline-flex min-h-8 items-center gap-1.5 rounded text-[0.88rem] font-semibold text-ink-2 hover:text-ink hover:underline; }
+  .icon-btn { @apply inline-flex size-10 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-wash hover:text-ink; }
 
-  .link { @apply font-medium text-accent underline decoration-accent/35 underline-offset-[3px] hover:decoration-accent; }
-  .title-link { @apply font-semibold text-ink hover:text-accent; }
+  .link { @apply font-semibold text-accent underline decoration-accent/35 underline-offset-[3px] hover:decoration-accent; }
+  .title-link { @apply font-[650] text-ink transition-colors hover:text-accent; }
   .title-link:visited { color: inherit; }
 
-  .field { @apply block w-full rounded-lg border border-line-2 bg-white px-3 py-2 text-ink placeholder:text-ink-3 hover:border-ink-3 focus:border-accent focus:outline-2 focus:outline-offset-0 focus:outline-accent/30; min-height: 2.6rem; }
+  .field { @apply block w-full rounded-xl border border-line-2 bg-white px-3.5 py-2.5 text-ink transition-colors placeholder:text-ink-3 hover:border-ink-3 focus:border-accent focus:outline-3 focus:outline-offset-0 focus:outline-accent/20; min-height: 2.9rem; }
   select.field { @apply pr-8; }
   textarea.field { min-height: 6.5rem; resize: vertical; }
-  .label { @apply mb-1 block text-[0.88rem] font-medium; }
-  .hint { @apply mt-1 text-[0.82rem] text-ink-3; }
+  .label { @apply mb-1.5 block text-[0.9rem] font-semibold; }
+  .hint { @apply mt-1.5 text-[0.84rem] text-ink-3; }
+  .check { @apply flex min-h-[2.9rem] items-center gap-2 text-[0.93rem] font-medium whitespace-nowrap; }
 
-  .tag { @apply inline-flex items-center rounded bg-wash px-1.5 py-0.5 text-[0.8rem] text-ink-2; }
+  .tag { @apply inline-flex items-center rounded-md bg-wash px-2 py-0.5 text-[0.82rem] font-medium text-ink-2; }
   .tag-ok { @apply bg-ok-wash text-ok; }
   .tag-accent { @apply bg-accent-wash text-accent; }
   .tag-warn { @apply bg-warn-wash text-warn; }
   .tag-nar { @apply bg-nar-wash text-nar; }
 
   .rows { @apply divide-y divide-line border-y border-line; }
-  .panel { @apply rounded-xl border border-line p-5; }
-  .meta { @apply text-[0.84rem] text-ink-3; }
-  .notice { @apply rounded-lg px-4 py-3 text-[0.92rem]; }
+  .cards { @apply grid gap-x-7 gap-y-11 sm:grid-cols-2 lg:grid-cols-3; }
+  .panel { @apply rounded-2xl border border-line p-6; }
+  .meta { @apply text-[0.86rem] text-ink-3; }
+  .notice { @apply rounded-xl px-4 py-3 text-[0.93rem]; }
   .prose-text { @apply max-w-[68ch] break-words whitespace-pre-line; }
-  .tabs { @apply flex gap-6 overflow-x-auto border-b border-line; scrollbar-width: none; }
-  .tabs a { @apply -mb-px border-b-2 border-transparent py-2.5 text-[0.94rem] font-medium whitespace-nowrap text-ink-2 hover:text-ink; }
-  .tabs a[aria-current="page"] { @apply border-ink text-ink; }
+  .tabs { @apply flex gap-1.5 overflow-x-auto; scrollbar-width: none; }
+  .tabs a { @apply inline-flex min-h-10 items-center rounded-full px-4 text-[0.94rem] font-semibold whitespace-nowrap text-ink-2 transition-colors hover:bg-wash hover:text-ink; }
+  .tabs a[aria-current="page"] { @apply bg-ink text-white; }
 
-  .post { @apply max-w-[72ch] break-words; line-height: 1.62; }
+  /* Art: a wall of glazed pipes and the object standing on it. */
+  .wall { @apply relative isolate overflow-hidden bg-deep; background-size: 230%; transition: background-size 0.9s var(--ease-turn); }
+  .wall-object { filter: drop-shadow(0 2px 1px rgb(5 8 40 / 0.18)); transition: transform 0.7s var(--ease-turn); }
+  .group:hover .wall, .group:focus-within .wall { background-size: 250%; }
+  .group:hover .wall-object, .group:focus-within .wall-object { transform: translateY(-3%) rotate(-7deg) scale(1.07); }
+
+  .post { @apply max-w-[72ch] break-words; line-height: 1.65; }
   .post > * + * { margin-top: 0.8em; }
   .post ul { @apply list-disc pl-6; }
   .post ol { @apply list-decimal pl-6; }
   .post a { @apply text-accent underline decoration-accent/35 underline-offset-[3px] hover:decoration-accent; }
-  .post blockquote { @apply rounded-r-lg border-l-4 border-line-2 bg-wash px-4 py-2 text-ink-2; }
+  .post blockquote { @apply rounded-r-xl border-l-4 border-accent/40 bg-wash px-4 py-2 text-ink-2; }
   .post blockquote > * + * { margin-top: 0.5em; }
   .post code { @apply rounded bg-wash px-1 py-0.5 font-mono text-[0.86em]; }
-  .post pre { @apply overflow-x-auto rounded-lg bg-ink p-4 text-[0.88rem] text-white; }
+  .post pre { @apply overflow-x-auto rounded-xl bg-navy p-4 text-[0.88rem] text-white; }
   .post pre code { @apply bg-transparent p-0 text-inherit; }
-  .post img { @apply max-h-[32rem] rounded-lg border border-line; }
+  .post img { @apply max-h-[32rem] rounded-xl border border-line; }
   .post table { @apply block overflow-x-auto text-[0.92rem]; }
   .post th, .post td { @apply border border-line px-3 py-1.5 text-left; }
-  .post h1, .post h2, .post h3 { @apply text-[1.08rem] font-semibold; }
+  .post h1, .post h2, .post h3 { font-stretch: 108%; letter-spacing: -0.01em; @apply text-[1.12rem] leading-snug font-[650]; }
 
-  .skeleton { @apply animate-pulse rounded bg-wash; }
+  .skeleton { @apply animate-pulse rounded-xl bg-wash; }
 }
+
+/* The deadline dial: the logo's "i" laid on its side. Its dot is dragged along the stroke of days. */
+.dial { appearance: none; @apply h-14 w-full cursor-grab bg-transparent active:cursor-grabbing; }
+.dial::-webkit-slider-runnable-track { height: 1.75rem; border-radius: 99px; background: linear-gradient(90deg, var(--color-accent) var(--at), #dbe1fb var(--at)); }
+.dial::-moz-range-track { height: 1.75rem; border-radius: 99px; background: linear-gradient(90deg, var(--color-accent) var(--at), #dbe1fb var(--at)); }
+.dial::-webkit-slider-thumb { appearance: none; width: 3rem; height: 3rem; margin-top: -0.625rem; border-radius: 50%; border: 0; background: radial-gradient(circle at 34% 28%, #ffb5a3 0 7%, #f2583a 22%, #d93a1b 62%, #ad2609); box-shadow: 0 10px 18px -6px rgb(10 17 64 / 0.5); transition: transform 0.25s var(--ease-turn); }
+.dial::-moz-range-thumb { width: 3rem; height: 3rem; border-radius: 50%; border: 0; background: radial-gradient(circle at 34% 28%, #ffb5a3 0 7%, #f2583a 22%, #d93a1b 62%, #ad2609); box-shadow: 0 10px 18px -6px rgb(10 17 64 / 0.5); }
+.dial:hover::-webkit-slider-thumb, .dial:focus-visible::-webkit-slider-thumb { transform: scale(1.1); }
+.dial:focus-visible { outline-offset: 6px; border-radius: 99px; }
+
+::view-transition-group(.cover) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.22, 0.9, 0.24, 1); }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The one moment of motion: on arrival, each deadline stroke is drawn from today. */
-  .stroke { transform-origin: left; animation: draw 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-  @keyframes draw { from { transform: scaleX(0.05); opacity: 0.4; } }
+  .stroke { transform-origin: left; animation: draw 0.8s var(--ease-turn) both; }
+  @keyframes draw { from { transform: scaleX(0.04); opacity: 0.4; } }
+  .rise { animation: rise 0.9s var(--ease-turn) both; }
+  @keyframes rise { from { transform: translateY(0.5em); opacity: 0; } }
 }
-@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+  .wall, .wall-object { transition: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
