@@ -23,7 +23,7 @@ const KIND_ICONS: Record<keyof typeof OPPORTUNITY_KINDS, string[]> = {
 };
 export function opportunityArt(kind: string, slug: string): Art {
   const k = kind as keyof typeof OPPORTUNITY_KINDS, icons = KIND_ICONS[k];
-  return { wall: KIND_ART[k].wall, icon: icons[hash(slug) % icons.length] };
+  return { wall: KIND_ART[k].wall, icon: icons[(hash(slug) >>> 11) % icons.length] };
 }
 export const FIELD_ART: Record<keyof typeof FIELDS, Art> = {
   tarim: { wall: "turq", icon: "wheat" },

@@ -7,8 +7,8 @@ import { Story, type Step } from "@/components/home/story";
 import { EventCard, RoleCard, StartupCard } from "@/components/rows";
 import { TOPIC_COLUMNS, TopicRow } from "@/components/topic-list";
 import { one, type Query } from "@/components/ui";
-import { forumArt, KIND_ART, type Art } from "@/lib/art";
-import { daysUntil, fmtDate, today } from "@/lib/format";
+import { forumArt, KIND_ART, opportunityArt, type Art } from "@/lib/art";
+import { daysUntil, fmtDate, inDays, today } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick, type Label } from "@/lib/lang";
 import { APPLICATION_STATUS, OPPORTUNITY_KINDS, ROLE_KINDS, STAGES, WORK_MODES } from "@/lib/options";
@@ -30,7 +30,7 @@ const SKILLS: { label: Label; art: Art }[] = [
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const [{ t, lang }, s, q] = await Promise.all([getT(), db(), searchParams]);
   const [closing, startups, roles, topics, events, sections] = await Promise.all([
-    s.from("opportunities").select("slug, name, organization, kind, deadline, checked_on").eq("published", true).gte("deadline", today()).order("deadline").order("name").limit(6).then((r) => r.data ?? []),
+    s.from("opportunities").select("slug, name, organization, kind, deadline, checked_on").eq("published", true).gte("deadline", today()).lte("deadline", inDays(90)).order("deadline").order("name").limit(200).then((r) => r.data ?? []),
     s.from("startups").select("id, slug, name, tagline, field, stage, city, logo_path, cover_path, roles(slug, title, is_open)").order("created_at", { ascending: false }).limit(3).then((r) => r.data ?? []),
     s.from("roles").select("id, slug, title, kind, skills, work_mode, is_open, startups(name, slug, city, logo_path, tagline)").eq("is_open", true).order("created_at", { ascending: false }).limit(3).then((r) => r.data ?? []),
     s.from("topics").select(TOPIC_COLUMNS).order("last_post_at", { ascending: false }).limit(5).then((r) => r.data ?? []),
@@ -66,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
 
       {closing.length > 0 && (
         <section aria-label={t("Son tarihi yaklaşan fırsatlar", "Opportunities closing soon")} className="wrap pt-24">
-          <DeadlineDial items={closing.map((o) => ({ slug: o.slug, name: o.name, organization: o.organization, days: daysUntil(o.deadline!), date: fmtDate(o.deadline!, lang), checked: !!o.checked_on, art: KIND_ART[o.kind as keyof typeof KIND_ART] }))} />
+          <DeadlineDial all={closing.map((o) => daysUntil(o.deadline!))} items={closing.slice(0, 6).map((o) => ({ slug: o.slug, name: o.name, organization: o.organization, days: daysUntil(o.deadline!), date: fmtDate(o.deadline!, lang), checked: !!o.checked_on, art: opportunityArt(o.kind, o.slug) }))} />
           <p className="mt-10"><Link className="btn" href="/firsatlar/">{t("Tüm fırsatlar", "All opportunities")}<ArrowRight size={17} aria-hidden="true" /></Link></p>
         </section>
       )}

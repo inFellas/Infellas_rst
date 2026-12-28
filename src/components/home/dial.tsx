@@ -10,19 +10,19 @@ export type DialItem = { slug: string; name: string; organization: string; days:
 /** Every day of the first month, then every fifth day up to three months. */
 const STOPS = [...Array.from({ length: 31 }, (_, i) => i), ...Array.from({ length: 12 }, (_, i) => 35 + i * 5)];
 
-/** Drag the dot along the days: the opportunities that close within that time light up. */
-export function DeadlineDial({ items }: { items: DialItem[] }) {
+/** Drag the dot along the days: the opportunities that close within that time light up. `all` holds the days left of every one of them, `items` the first few. */
+export function DeadlineDial({ items, all }: { items: DialItem[]; all: number[] }) {
   const { t } = useT();
   const first = Math.max(0, STOPS.findIndex((d) => d >= (items[Math.min(2, items.length - 1)]?.days ?? 7)));
   const [stop, setStop] = useState(first);
   const days = STOPS[stop];
-  const count = items.filter((x) => x.days <= days).length;
+  const count = all.filter((d) => d <= days).length;
   const at = (stop / (STOPS.length - 1)) * 100;
   return (
     <div>
       <p aria-live="polite" className="display max-w-[22ch] text-[clamp(1.9rem,4.4vw,3.5rem)] leading-[1.04]">
-        {t("Önümüzdeki ", "In the next ")}<span className="text-accent">{t(`${days} gün`, `${days} ${days === 1 ? "day" : "days"}`)}</span>{t(" içinde ", ", ")}
-        <span className="text-mercan">{t(`${count} fırsat`, `${count} ${count === 1 ? "opportunity" : "opportunities"}`)}</span>{t(" kapanıyor", count === 1 ? " closes" : " close")}
+        {t("Önümüzdeki ", "In the next ")}<span className="text-accent">{t(`${days}\u00a0gün`, `${days}\u00a0${days === 1 ? "day" : "days"}`)}</span>{t(" içinde ", ", ")}
+        <span className="text-mercan">{t(`${count}\u00a0fırsat`, `${count}\u00a0${count === 1 ? "opportunity" : "opportunities"}`)}</span>{t(" kapanıyor", count === 1 ? " closes" : " close")}
       </p>
       <div className="mt-8">
         <input type="range" min={0} max={STOPS.length - 1} value={stop} onChange={(e) => setStop(Number(e.target.value))} className="dial" style={{ "--at": `calc(${at}% + ${1.5 - at * 0.03}rem)` } as React.CSSProperties}

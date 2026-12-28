@@ -4,7 +4,8 @@ const TZ = "Europe/Istanbul";
 const locale = (l: Lang) => (l === "tr" ? "tr-TR" : "en-GB");
 
 /** Today in Istanbul, as YYYY-MM-DD. */
-export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+export const inDays = (n: number) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(Date.now() + n * 864e5);
+export const today = () => inDays(0);
 export const daysUntil = (date: string) => Math.round((Date.parse(date) - Date.parse(today())) / 864e5);
 
 export const fmtDate = (d: string, lang: Lang, short = false) =>

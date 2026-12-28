@@ -221,13 +221,15 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   sized.observe(canvas);
   document.addEventListener("visibilitychange", run);
   addEventListener("pointermove", move, { passive: true });
-  canvas.parentElement?.addEventListener("pointerdown", press);
+  // The words lie above the canvas, so the whole section listens.
+  const area = canvas.closest("section") ?? canvas;
+  area.addEventListener("pointerdown", press as EventListener);
 
   return {
     destroy() {
       cancelAnimationFrame(raf); seen.disconnect(); sized.disconnect();
       document.removeEventListener("visibilitychange", run);
-      removeEventListener("pointermove", move); canvas.parentElement?.removeEventListener("pointerdown", press);
+      removeEventListener("pointermove", move); area.removeEventListener("pointerdown", press as EventListener);
       scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshStandardMaterial).dispose(); } });
       scene.environment?.dispose(); renderer.dispose();
     },
