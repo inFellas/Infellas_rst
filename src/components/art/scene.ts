@@ -18,7 +18,7 @@ class Bridge extends Curve<Vector3> {
   getPoint(t: number, v = new Vector3()) { return v.set(-0.5 + t, 0, 0.36 * Math.sin(Math.PI * t) ** 2); }
 }
 
-const COBALT = new Color("#233bd6"), GLOW = new Color("#19c3ba"), CORAL = new Color("#ea3f22");
+const COBALT = new Color("#233bd6"), GLOW = new Color("#19c3ba"), SAFFRON = new Color("#ffbf1f");
 const PIPE = 0.165, HALF_PI = Math.PI / 2;
 
 /** The softboxes the glaze reflects. */
@@ -127,7 +127,8 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   const { body, head, headAt } = markPipes(u);
   const porcelain = new MeshPhysicalMaterial({ color: "#f1f3ff", roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03 });
   const bodyMesh = new Mesh(body, porcelain);
-  const headMesh = new Mesh(head, new MeshPhysicalMaterial({ color: CORAL, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03 }));
+  // The room is blue, which turns yellow to olive in the shade. A little light of its own keeps it saffron.
+  const headMesh = new Mesh(head, new MeshPhysicalMaterial({ color: SAFFRON, emissive: "#ffa000", emissiveIntensity: 0.28, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03 }));
   headMesh.position.copy(headAt);
   for (const m of [bodyMesh, headMesh]) { m.castShadow = m.receiveShadow = true; logo.add(m); }
   scene.add(logo);

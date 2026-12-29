@@ -19,6 +19,7 @@ const config: NextConfig = {
   trailingSlash: true,
   poweredByHeader: false,
   agentRules: false,
+  experimental: { agentUpgrade: false },
   headers: async () => [
     {
       source: "/(.*)",
