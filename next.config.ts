@@ -2,6 +2,11 @@ import type { NextConfig } from "next";
 
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const dev = process.env.NODE_ENV === "development";
+// These are written into the browser code while building. Without them the site opens, but nobody can sign in.
+const missing = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SITE_URL"].filter((k) => !process.env[k]);
+if (process.env.NODE_ENV === "production" && missing.length) {
+  throw new Error(`Derleme değişkeni eksik: ${missing.join(", ")}. Cloudflare'da Settings > Build > Build variables and secrets bölümüne ekle.`);
+}
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,

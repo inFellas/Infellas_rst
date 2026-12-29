@@ -10,5 +10,7 @@
     "default": { "type": "worker", "cache": { "enabled": false } },
     "VisitorPages": { "type": "worker", "cache": { "enabled": true } }
   },
+  // Variables entered in the Cloudflare dashboard survive a deploy.
+  "keep_vars": true,
   "observability": { "enabled": true }
 }
