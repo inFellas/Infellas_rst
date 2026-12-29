@@ -3,6 +3,7 @@ import { done, fail, list, req, text, uuid } from "@/lib/action";
 import { getT } from "@/lib/i18n";
 import { REPLIES_PER_PAGE } from "@/lib/options";
 import type { Result } from "@/lib/result";
+import { imagesIn, removeImages } from "@/lib/images";
 import { db } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/viewer";
 
@@ -22,7 +23,14 @@ export async function saveTopic(id: string | null, fd: FormData): Promise<Result
   return done(r, { to: `/forum/konu/${r.data?.slug}/` });
 }
 export async function deleteTopic(id: string): Promise<Result> {
-  return done(await (await db()).from("topics").delete().eq("id", id).select("id"), { to: "/forum/" });
+  const s = await db();
+  const r = await s.from("topics").delete().eq("id", id).select("body");
+  await removeImages(s, imagesIn(r.data));
+  return done(r, { to: "/forum/" });
+}
+/** Counts a view and marks the topic as read for a member. */
+export async function viewTopic(id: string, first: boolean): Promise<void> {
+  if (uuid(id)) await (await db()).rpc("view_topic", { p_id: id, p_count: !!first });
 }
 export async function setSolved(id: string, solved: boolean): Promise<Result> {
   if (!solved) {
@@ -54,7 +62,10 @@ export async function editReply(id: string, fd: FormData): Promise<Result> {
   return done(await (await db()).from("replies").update({ body }).eq("id", id).select("id"));
 }
 export async function deleteReply(id: string): Promise<Result> {
-  return done(await (await db()).from("replies").delete().eq("id", id).select("id"));
+  const s = await db();
+  const r = await s.from("replies").delete().eq("id", id).select("body");
+  await removeImages(s, imagesIn(r.data));
+  return done(r);
 }
 
 export async function toggleVote(topicId: string, on: boolean): Promise<Result> {

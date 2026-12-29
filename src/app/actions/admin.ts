@@ -2,6 +2,7 @@
 import { done, fail, req, text, uuid } from "@/lib/action";
 import { today } from "@/lib/format";
 import { getT } from "@/lib/i18n";
+import { imagesIn, removeImages } from "@/lib/images";
 import type { Result } from "@/lib/result";
 import { db } from "@/lib/supabase/server";
 import { deleteEvent, deletePost, deleteStartup } from "./content";
@@ -38,8 +39,23 @@ export async function closeOpportunityReport(id: string): Promise<Result> {
 }
 
 export async function resolveReport(id: string, remove: boolean): Promise<Result> {
-  const { error } = await (await db()).rpc("resolve_report", { p_id: id, p_remove: remove });
+  const s = await db();
+  const files = remove ? await reportedImages(s, id) : [];
+  const { error } = await s.rpc("resolve_report", { p_id: id, p_remove: remove });
+  if (!error) await removeImages(s, files);
   return okOr(error);
+}
+
+/** The pictures that belong to what was reported, read before it is gone. */
+async function reportedImages(s: Awaited<ReturnType<typeof db>>, reportId: string) {
+  const { data: r } = await s.from("reports").select("target_type, target_id").eq("id", reportId).maybeSingle();
+  if (r?.target_type === "startup") {
+    const { data } = await s.from("startups").select("logo_path, cover_path").eq("id", r.target_id).maybeSingle();
+    return data ? [data.logo_path, data.cover_path] : [];
+  }
+  if (r?.target_type === "topic") return imagesIn((await s.from("topics").select("body").eq("id", r.target_id)).data);
+  if (r?.target_type === "reply") return imagesIn((await s.from("replies").select("body").eq("id", r.target_id)).data);
+  return [];
 }
 
 export async function adminDelete(type: string, id: string): Promise<Result> {

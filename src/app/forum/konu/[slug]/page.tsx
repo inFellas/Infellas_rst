@@ -5,8 +5,9 @@ import { cache } from "react";
 import { CircleCheck, Lock, Pin, ThumbsUp } from "lucide-react";
 import { addReply, chooseSolution, deleteReply, deleteTopic, editReply, react, setSolved, toggleTopicFollow, toggleVote } from "@/app/actions/forum";
 import { Cover } from "@/components/art/art";
-import { Editor, MarkRead, QuoteButton } from "@/components/editor";
+import { Editor, QuoteButton } from "@/components/editor";
 import { ActionButton, ActionForm, Reveal } from "@/components/form";
+import { MarkRead } from "@/components/mark-read";
 import { Markdown } from "@/components/markdown";
 import { ModerateReply, ModerateTopic } from "@/components/moderation";
 import { ReportButton } from "@/components/report";
@@ -22,15 +23,15 @@ import { getViewer, signInPath } from "@/lib/viewer";
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Query> };
 const PERSON = "id, username, full_name, avatar_path, created_at, forum_stats(topics, replies, reputation), profile_details(title), forum_moderators(id)";
 const load = cache(async (slug: string) => (await (await db()).from("topics")
-  .select(`*, author:profiles!topics_author_id_fkey(${PERSON}), forum:forums!topics_forum_id_fkey(id, slug, name_tr, name_en, parent:parent_id(slug, name_tr, name_en))`).eq("slug", slug).maybeSingle()).data);
+  .select(`id, slug, forum_id, author_id, title, body, kind, tags, solved, solution_id, pinned, locked, vote_count, reply_count, view_count, last_post_at, created_at, edited_at, author:profiles!topics_author_id_fkey(${PERSON}), forum:forums!topics_forum_id_fkey(id, slug, name_tr, name_en, parent:parent_id(slug, name_tr, name_en))`).eq("slug", slug).maybeSingle()).data);
 
 const plain = (md: string) => md.replace(/[#>*`_[\]!]|\(https?:[^)]*\)/g, "").replace(/\s+/g, " ").trim();
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const x = await load((await params).slug);
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const x = await load((await params).slug), page = pageOf(await searchParams);
   if (!x) return {};
   const description = plain(x.body).slice(0, 160);
-  return { title: x.title, description, openGraph: { title: x.title, description, type: "article", images: [SHARE_IMAGE] } };
+  return { title: x.title, description, alternates: { canonical: `/forum/konu/${x.slug}/${page > 1 ? `?sayfa=${page}` : ""}` }, openGraph: { title: x.title, description, type: "article", images: [SHARE_IMAGE] } };
 }
 
 type Writer = { id: string; username: string; full_name: string; avatar_path: string | null; created_at: string; forum_stats: { topics: number; replies: number; reputation: number } | null; profile_details: { title: string | null } | null; forum_moderators: { id: string }[] } | null;
@@ -83,12 +84,12 @@ export default async function Page({ params, searchParams }: Props) {
 
   return (
     <div className="wrap pt-10">
-      <MarkRead id={x.id} />
+      <MarkRead id={x.id} seen={x.last_post_at} />
       <nav aria-label={t("Konum", "Breadcrumb")} className="mb-4 text-[0.92rem] font-medium text-ink-3">
         <Link className="hover:underline" href="/forum/">Forum</Link>{parent && <> / <Link className="hover:underline" href={`/forum/bolum/${parent.slug}/`}>{name(parent)}</Link></>} / <Link className="hover:underline" href={`/forum/bolum/${x.forum.slug}/`}>{name(x.forum)}</Link>
       </nav>
       <div className="flex items-center gap-5">
-        <Cover art={forumArt((parent ?? x.forum).slug)} seed={x.slug} iconClass="inset-0 m-auto h-[104%]" className="size-20 shrink-0 rounded-2xl max-sm:hidden" />
+        <Cover art={forumArt((parent ?? x.forum).slug)} seed={x.slug} iconClass="inset-0 m-auto h-[104%]" className="size-20 shrink-0 rounded-2xl max-sm:hidden" small />
         <h1 className="max-w-[34ch] text-[clamp(1.6rem,3.4vw,2.5rem)] leading-[1.08] break-words">{x.title}</h1>
       </div>
       <div className="mt-5 flex flex-wrap items-center gap-2">

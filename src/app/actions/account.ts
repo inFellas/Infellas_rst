@@ -2,6 +2,7 @@
 import { cookies } from "next/headers";
 import { done, fail, list, req, text } from "@/lib/action";
 import { getT } from "@/lib/i18n";
+import { removeImages, tidyImages } from "@/lib/images";
 import { NOTIFICATION_KINDS } from "@/lib/options";
 import type { Result } from "@/lib/result";
 import { db } from "@/lib/supabase/server";
@@ -54,7 +55,8 @@ export async function saveProfile(fd: FormData): Promise<Result> {
     return { error: t("GitHub bağlantısı https://github.com/ ile, LinkedIn bağlantısı https://linkedin.com/ ile başlamalı.", "The GitHub link must start with https://github.com/ and the LinkedIn link with https://linkedin.com/.") };
   const bad = [d, m, l].find((r) => r.error);
   if (bad?.error) return fail(bad.error);
-  if (viewer.avatar_path && viewer.avatar_path !== avatar_path) await supabase.storage.from("images").remove([viewer.avatar_path]);
+  await removeImages(supabase, [viewer.avatar_path !== avatar_path && viewer.avatar_path]);
+  tidyImages(supabase);
   return { ok: true, message: t("Profilin kaydedildi.", "Your profile is saved.") };
 }
 
@@ -99,7 +101,17 @@ export async function deleteAccount(fd: FormData): Promise<Result> {
   if (data === "signin") return { error: t("Güvenlik için çıkış yapıp yeniden giriş yap, sonra 10 dakika içinde bu adımı tekrarla.", "For your safety, sign out and in again, then repeat this step within 10 minutes.") };
   // The access token outlives the account for a few minutes, long enough to remove its own files.
   if (files.length) await supabase.storage.from("images").remove(files.map((f) => `${viewer.id}/${f.name}`));
+  await forgetSignIn();
+  return { ok: true, to: "/?hesap=silindi" };
+}
+
+export async function signOut(): Promise<Result> {
+  await (await db()).auth.signOut({ scope: "local" });
+  await forgetSignIn(); // also when the auth server could not be reached
+  return { ok: true };
+}
+
+async function forgetSignIn() {
   const store = await cookies();
   for (const c of store.getAll()) if (c.name.startsWith("sb-")) store.delete(c.name);
-  return { ok: true, to: "/?hesap=silindi" };
 }

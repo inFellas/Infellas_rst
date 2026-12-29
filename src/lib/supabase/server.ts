@@ -4,9 +4,12 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import type { Database } from "@/lib/database.types";
 
-/** A failed read shows up as missing content, so put its reason in the server log. */
+/**
+ * A failed read shows up as missing content, so put its reason in the server log. A database that
+ * does not answer is given up on after ten seconds: the page then says so instead of hanging.
+ */
 const logged: typeof fetch = async (input, init) => {
-  const r = await fetch(input, init);
+  const r = await fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) });
   const url = new URL(input instanceof Request ? input.url : input);
   if (r.status >= 400 && url.pathname.startsWith("/rest/")) console.error("db", r.status, url.pathname, (await r.clone().text()).slice(0, 300));
   return r;

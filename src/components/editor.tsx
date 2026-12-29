@@ -1,13 +1,14 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { Bold, Code, ImagePlus, Italic, Link2, List, ListOrdered, Quote } from "lucide-react";
 import { imageUrl } from "@/lib/format";
-import { browserDb } from "@/lib/supabase/client";
+import { laterDb } from "@/lib/supabase/later";
 import { useT } from "./i18n";
 import { uploadImage, useImageError } from "./image-input";
-import { Markdown } from "./markdown";
 
 const MAX = 5000;
+const Markdown = dynamic(() => import("./markdown").then((m) => m.Markdown)); // only for the preview
 
 /** Formatted-text box with preview, pictures, @mention suggestions and a draft kept on this device. */
 export function Editor({ name = "body", label, userId, value = "", draftKey, listenQuotes, rows = 8 }: {
@@ -56,7 +57,7 @@ export function Editor({ name = "body", label, userId, value = "", draftKey, lis
     const typed = el && document.activeElement === el ? /(?:^|\s)@([a-z0-9-]{2,30})$/.exec(body.slice(0, el.selectionStart))?.[1] : null;
     const timer = setTimeout(async () => {
       if (!typed) return setPeople([]);
-      const { data } = await browserDb().from("profiles").select("username, full_name").ilike("username", `${typed}%`).limit(5);
+      const { data } = await (await laterDb()).from("profiles").select("username, full_name").ilike("username", `${typed}%`).limit(5);
       setPeople((data ?? []).filter((p) => p.username !== typed));
     }, 200);
     return () => clearTimeout(timer);
@@ -131,14 +132,4 @@ export function Editor({ name = "body", label, userId, value = "", draftKey, lis
 
 export function QuoteButton({ username, text, children }: { username: string | null; text: string; children: React.ReactNode }) {
   return <button type="button" className="btn-text" onClick={() => window.dispatchEvent(new CustomEvent("infellas:quote", { detail: { username, text } }))}>{children}</button>;
-}
-
-/** Counts one view per tab session and marks the topic as read. */
-export function MarkRead({ id }: { id: string }) {
-  useEffect(() => {
-    const key = `seen:${id}`, first = !sessionStorage.getItem(key);
-    sessionStorage.setItem(key, "1");
-    browserDb().rpc("view_topic", { p_id: id, p_count: first }).then(() => {});
-  });
-  return null;
 }

@@ -63,7 +63,7 @@ export function Story({ title, steps }: { title: string; steps: Step[] }) {
               <p className={`display text-[1.05rem] tracking-normal transition-colors duration-500 ${i === at ? "text-accent" : "text-accent lg:text-ink-3"}`}>{String(i + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}</p>
               <h3 className={`mt-1.5 text-[clamp(1.5rem,3vw,2.3rem)] leading-[1.08] font-[680] tracking-[-0.03em] transition-colors duration-500 [font-stretch:120%] ${i === at ? "" : "lg:text-ink-3"}`}>{s.title}</h3>
               <p className="mt-3.5 max-w-[46ch] text-[1.08rem] text-ink-2">{s.body}</p>
-              <Link href={s.href} prefetch={false} className="link mt-4 inline-flex min-h-11 items-center gap-2">{s.action}<ArrowUpRight size={16} /></Link>
+              <Link href={s.href} className="link mt-4 inline-flex min-h-11 items-center gap-2">{s.action}<ArrowUpRight size={16} /></Link>
             </div>
           </li>
         ))}

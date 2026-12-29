@@ -203,6 +203,14 @@ export function ForgotPassword() {
   );
 }
 
+/** Checks the member's current password. Returns what is wrong with it, or nothing. */
+async function wrongPassword(password: string, t: T) {
+  const { data, error } = await browserDb().rpc("verify_password", { p_password: password });
+  if (error) return explain(error, t);
+  if (data === "rate_limit") return t("Çok fazla deneme yaptın. Bir saat sonra yeniden dene.", "Too many attempts. Try again in an hour.");
+  return data === "ok" ? "" : t("Şu anki şifren yanlış.", "Your current password is wrong.");
+}
+
 /** Changes the password, or adds one to an account that signs in with Google or GitHub. */
 export function PasswordChange({ ask, to }: { ask: boolean; to?: string }) {
   const { t } = useT();
@@ -212,10 +220,8 @@ export function PasswordChange({ ask, to }: { ask: boolean; to?: string }) {
   const { pending, error, onSubmit } = useSubmit(async (fd, setError) => {
     setOk(false);
     const supabase = browserDb();
-    if (ask) {
-      const { data } = await supabase.rpc("verify_password", { p_password: String(fd.get("current")) });
-      if (data !== "ok") return setError(data === "rate_limit" ? t("Çok fazla deneme yaptın. Bir saat sonra yeniden dene.", "Too many attempts. Try again in an hour.") : t("Şu anki şifren yanlış.", "Your current password is wrong."));
-    }
+    const wrong = ask && (await wrongPassword(String(fd.get("current")), t));
+    if (wrong) return setError(wrong);
     const { error } = await supabase.auth.updateUser({ password: String(fd.get("password")) });
     if (error) return setError(explain(error, t));
     await supabase.auth.signOut({ scope: "others" });
@@ -240,10 +246,8 @@ export function EmailChange({ ask }: { ask: boolean }) {
   const [sent, setSent] = useState("");
   const { pending, error, onSubmit } = useSubmit(async (fd, setError) => {
     const supabase = browserDb();
-    if (ask) {
-      const { data } = await supabase.rpc("verify_password", { p_password: String(fd.get("email-password")) });
-      if (data !== "ok") return setError(t("Şifren yanlış.", "Your password is wrong."));
-    }
+    const wrong = ask && (await wrongPassword(String(fd.get("email-password")), t));
+    if (wrong) return setError(wrong);
     const email = String(fd.get("new-email")).trim();
     const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: callback("/ayarlar/") });
     if (error) return setError(explain(error, t));

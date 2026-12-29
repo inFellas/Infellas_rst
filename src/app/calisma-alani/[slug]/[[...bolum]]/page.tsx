@@ -9,7 +9,7 @@ import { Live } from "@/components/live";
 import { TeamSwitch } from "@/components/team-switch";
 import { Ago, Empty, PersonLink, StartupLogo } from "@/components/ui";
 import { FIELD_ART } from "@/lib/art";
-import { daysUntil, fmtDate, host, today } from "@/lib/format";
+import { dayOf, daysUntil, fmtDate, host, today } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { db } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/viewer";
@@ -87,7 +87,7 @@ export default async function Page({ params }: Props) {
           const dates = [
             ...rows.map((r) => ({ key: r.id, at: r.due_on!, title: r.title!, from: r.author?.full_name ?? t("Silinmiş üye", "Deleted member"), href: "", id: r.id })),
             ...(x.opportunity?.deadline ? [{ key: "o", at: x.opportunity.deadline, title: x.opportunity.name, from: x.opportunity.checked_on ? t("hedeflenen fırsatın son tarihi", "deadline of the target opportunity") : t("hedeflenen fırsatın son tarihi, doğrulanmalı", "deadline of the target opportunity, to be verified"), href: `/firsatlar/${x.opportunity.slug}/`, id: "" }] : []),
-            ...(events ?? []).flatMap((e) => (e.event ? [{ key: e.event.slug, at: new Date(Date.parse(e.event.starts_at) + 3 * 36e5).toISOString().slice(0, 10), title: e.event.name, from: t("katıldığın etkinlik, yalnızca sen görürsün", "an event you joined, only you see it"), href: `/etkinlikler/${e.event.slug}/`, id: "" }] : [])),
+            ...(events ?? []).flatMap((e) => (e.event ? [{ key: e.event.slug, at: dayOf(e.event.starts_at), title: e.event.name, from: t("katıldığın etkinlik, yalnızca sen görürsün", "an event you joined, only you see it"), href: `/etkinlikler/${e.event.slug}/`, id: "" }] : [])),
           ].sort((a, b) => a.at.localeCompare(b.at));
           const next = dates.filter((d) => d.at >= today()), past = dates.filter((d) => d.at < today()).reverse();
           const row = (d: (typeof dates)[number]) => {

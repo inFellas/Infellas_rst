@@ -1,4 +1,4 @@
-// Permission tests. They run only against the local Supabase stack: `npm run db:start && npm run test:db`.
+// Permission tests. They run only against the local Supabase stack: `npm run db:start && npm test`.
 import test, { before } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -13,7 +13,7 @@ const anon = createClient(env.API_URL, env.PUBLISHABLE_KEY, opts);
 const run = Date.now().toString(36);
 
 async function member(name) {
-  const email = `${name}-${run}@example.com`.toLowerCase();
+  const email = `${name.replace(/ /g, "-")}-${run}@example.com`.toLowerCase();
   const { data, error } = await root.auth.admin.createUser({ email, password: "parola-1234", email_confirm: true, user_metadata: { full_name: name } });
   assert.ifError(error);
   const c = createClient(env.API_URL, env.PUBLISHABLE_KEY, opts);
@@ -178,7 +178,8 @@ test("forum moderation", async () => {
   assert.equal((await can.rpc("moderate_topic", { p_topic: t.id, p_action: "lock", p_reason: "bitti" })).error, null);
   denied(await owner.from("replies").insert({ topic_id: t.id, body: "x" }));
   ok(await can.from("replies").insert({ topic_id: t.id, body: "moderatör notu" }));
-  assert.equal((await can.rpc("moderate_topic", { p_topic: t.id, p_action: "move", p_forum: staffBoard })).error, null);
+  const other = ok(await anon.from("forums").select("id").eq("slug", "mobil-gelistirme").single()).id;
+  assert.equal((await can.rpc("moderate_topic", { p_topic: t.id, p_action: "move", p_forum: other })).error, null);
   assert.ok((await can.rpc("moderate_topic", { p_topic: t.id, p_action: "unlock" })).error, "no rights in the other board");
   assert.equal(ok(await admin.from("moderation_log").select().eq("topic_id", t.id)).length, 2);
 });
@@ -279,4 +280,81 @@ test("admin panel functions and export", async () => {
   const mine = ok(await ada.rpc("export_my_data"));
   assert.equal(mine.profile.id, ada.uid);
   assert.ok((await anon.rpc("remind_deadlines")).error);
+});
+
+test("limits: applications, toggles, reserved and changing names", async () => {
+  const eve = await member("Eve");
+  const row = { role_id: role.id, message: "m" };
+  for (let i = 0; i < 20; i++) {
+    const a = ok(await eve.from("applications").insert(row).select("id").single());
+    ok(await eve.from("applications").delete().eq("id", a.id).select());
+  }
+  assert.match((await eve.from("applications").insert(row)).error.message, /rate_limit/);
+  assert.equal(sql(`select count(*) from public.notifications n where kind = 'application' and data ->> 'actor' = 'Eve' and not exists (select 1 from public.applications where id::text = n.subject)`), "0");
+  for (const username of ["infellas-ekip", "admin", "yonetim-2", "destek"])
+    assert.match((await eve.from("profiles").update({ username }).eq("id", eve.uid)).error.message, /reserved_name/, username);
+  assert.match((await eve.from("profiles").update({ full_name: "İnfellas Yönetim" }).eq("id", eve.uid)).error.message, /reserved_name/);
+  ok(await eve.from("profiles").update({ full_name: "Modernist Admiral" }).eq("id", eve.uid).select().single());
+  for (let i = 0; i < 5; i++) ok(await eve.from("profiles").update({ username: `eve-${run}-${i}` }).eq("id", eve.uid).select().single());
+  assert.match((await eve.from("profiles").update({ username: `eve-${run}-x` }).eq("id", eve.uid)).error.message, /daily_limit/);
+  const fake = await member("infellas destek");
+  assert.equal(ok(await anon.from("profiles").select("full_name").eq("id", fake.uid).single()).full_name, "Üye");
+});
+
+test("a locked topic stays as it is, and links cannot be added afterwards", async () => {
+  const tan = await member("Tan");
+  const t = ok(await tan.from("topics").insert({ forum_id: board, title: "Kilit", body: "b", kind: "soru" }).select().single());
+  const r = ok(await can.from("replies").insert({ topic_id: t.id, body: "y" }).select().single());
+  ok(await admin.rpc("moderate_topic", { p_topic: t.id, p_action: "lock" }));
+  denied(await tan.from("topics").update({ body: "yeni" }).eq("id", t.id).select());
+  assert.ok((await tan.rpc("choose_solution", { p_topic: t.id, p_reply: r.id })).error);
+  ok(await admin.rpc("moderate_topic", { p_topic: t.id, p_action: "unlock" }));
+  ok(await tan.from("topics").update({ body: "yeni" }).eq("id", t.id).select().single());
+  sql(`update public.profiles set created_at = now() where id = '${tan.uid}'`);
+  assert.match((await tan.from("topics").update({ body: "https://a.b https://c.d https://e.f" }).eq("id", t.id)).error.message, /new_member_links/);
+  assert.match((await tan.from("topics").update({ body: "https://a.b" }).eq("id", t.id).select().single()).data.body, /a\.b/);
+  ok(await tan.from("topics").delete().eq("id", t.id).select());
+  assert.equal(sql(`select count(*) from public.notifications where subject = '${t.id}'`), "0");
+});
+
+test("a board moderator cannot move a topic into a staff board", async () => {
+  const mod = await member("Mod Eda");
+  ok(await admin.rpc("set_moderator", { p_user: mod.uid, p_forum: board, p_on: true }));
+  const t = ok(await can.from("topics").insert({ forum_id: board, title: "Taşı", body: "b", kind: "soru" }).select().single());
+  assert.ok((await mod.rpc("moderate_topic", { p_topic: t.id, p_action: "move", p_forum: staffBoard })).error);
+  ok(await admin.rpc("moderate_topic", { p_topic: t.id, p_action: "move", p_forum: staffBoard }));
+});
+
+test("topic search: words anywhere, near spelling in titles, safe with odd characters", async () => {
+  const t = ok(await can.from("topics").insert({ forum_id: board, title: "Yatırımcı " + run, body: "Zeytinyağı pazarı %50_büyüdü", kind: "soru" }).select().single());
+  const finds = async (q) => ok(await anon.rpc("search_topics", { q })).some((x) => x.id === t.id);
+  assert.ok(await finds("zeytinyagi PAZARI"));
+  assert.ok(await finds("yatirmci " + run));
+  assert.ok(await finds("%50"));
+  assert.ok(await finds(""));
+  for (const q of ["%", "'; select 1; --", "\\", "a ".repeat(60)]) ok(await anon.rpc("search_topics", { q }));
+  assert.ok(!(await finds("%zeytin")));
+});
+
+test("storage: capped, tidied, and an admin can remove a member's picture", async () => {
+  const sel = await member("Sel");
+  const png = () => new Blob([Uint8Array.from([137, 80, 78, 71])], { type: "image/png" });
+  const up = (name) => sel.storage.from("images").upload(`${sel.uid}/${name}`, png());
+  for (const n of ["avatar", "topic", "reply", "stray", "new"]) assert.equal((await up(`${n}.png`)).error, null);
+  assert.ok((await ada.storage.from("images").upload(`${ada.uid}/alt/a.png`, png())).error);
+  ok(await sel.from("profiles").update({ avatar_path: `${sel.uid}/avatar.png` }).eq("id", sel.uid).select().single());
+  const shows = (n) => `![x](http://x/storage/v1/object/public/images/${sel.uid}/${n}.png)`;
+  const t = ok(await sel.from("topics").insert({ forum_id: board, title: "Görsel", body: shows("topic"), kind: "soru" }).select().single());
+  ok(await sel.from("replies").insert({ topic_id: t.id, body: shows("reply") }));
+  assert.equal(ok(await sel.rpc("my_unused_images")).length, 0);
+  sql(`update storage.objects set created_at = now() - interval '8 days' where name like '${sel.uid}/%' and name not like '%/new.png'`);
+  assert.deepEqual(ok(await sel.rpc("my_unused_images")), [`${sel.uid}/stray.png`]);
+  const files = async () => ok(await sel.storage.from("images").list(sel.uid)).length;
+  await ada.storage.from("images").remove([`${sel.uid}/avatar.png`]);
+  assert.equal(await files(), 5);
+  ok(await admin.storage.from("images").remove([`${sel.uid}/avatar.png`]));
+  assert.equal(await files(), 4);
+  sql(`insert into storage.objects (bucket_id, name, metadata) select 'images', '${sel.uid}/big' || g, '{"size": 3000000}' from generate_series(1, 21) g`);
+  assert.ok((await up("over.png")).error);
+  assert.ok((await anon.rpc("my_unused_images")).error);
 });

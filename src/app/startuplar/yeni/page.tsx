@@ -9,7 +9,7 @@ export default async function Page() {
   const viewer = await requireViewer("/startuplar/yeni/");
   const { t } = await getT();
   return (
-    <Desk art={{ wall: "navy", icon: "rocket" }} title={t("Startup ekle", "Add a startup")} about={t("Hemen yayımlanır ve herkese görünür. Rolleri yayımladıktan sonra eklersin.", "It is published at once and visible to everyone. You add roles afterwards.")}><StartupForm userId={viewer.id} />
+    <Desk art={{ wall: "navy", icon: "rocket" }} title={t("Startup ekle", "Add a startup")} about={t("Hemen yayımlanır ve herkese görünür. Rolleri yayımladıktan sonra eklersin.", "It is published at once and visible to everyone. You add roles afterwards.")}>{!viewer.isBlocked && <StartupForm userId={viewer.id} />}
     </Desk>
   );
 }

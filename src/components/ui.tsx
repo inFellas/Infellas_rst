@@ -4,7 +4,7 @@ import { fmtAgo, fmtDateTime, imageUrl } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { hash, wallOf } from "@/lib/art";
 import { pick, type Label, type Lang } from "@/lib/lang";
-import { wallStyle } from "./art/art";
+import { Icon3D, wallStyle } from "./art/art";
 
 export type Person = { username: string; full_name: string; avatar_path: string | null } | null;
 
@@ -65,7 +65,7 @@ export function Empty({ title, children, icon = "compass" }: { title: string; ch
   return (
     <div className="wall on-dark flex items-center gap-6 rounded-3xl px-6 py-8 text-white sm:px-10" style={{ ...wallStyle("navy", title), backgroundSize: "80rem" }}>
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#0a1140_30%,#0a114099)]" />
-      <img src={`/art/i/${icon}.webp`} alt="" width={420} height={420} className="wall-object -my-4 hidden size-32 sm:block" />
+      <Icon3D name={icon} sizes="8rem" className="-my-4 hidden size-32 sm:block" />
       <div>
         <p className="text-[1.15rem] font-[680] [font-stretch:115%]">{title}</p>
         {children && <div className="mt-1.5 max-w-[60ch] text-white/85 [&_.link]:text-white [&_.link]:decoration-white/50">{children}</div>}

@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   const name = (f: { name_tr: string; name_en: string }) => (lang === "tr" ? f.name_tr : f.name_en);
   const groups = all.filter((f) => !f.parent_id).map((g) => ({ name: name(g), boards: all.filter((f) => f.parent_id === g.id && (!f.staff_only || isStaff)).map((f) => ({ id: f.id, name: name(f) })) }));
   return (
-    <Desk art={{ wall: "cobalt", icon: "messages-square" }} title={t("Konu aç", "New topic")}><TopicForm userId={viewer.id} groups={groups} forumId={all.find((f) => f.slug === board && f.parent_id)?.id} />
+    <Desk art={{ wall: "cobalt", icon: "messages-square" }} title={t("Konu aç", "New topic")}>{!viewer.isBlocked && <TopicForm userId={viewer.id} groups={groups} forumId={all.find((f) => f.slug === board && f.parent_id)?.id} />}
     </Desk>
   );
 }

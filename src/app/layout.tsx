@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
-import { Mona_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "@/components/link";
 import { Header } from "@/components/header";
 import { LangProvider } from "@/components/i18n";
 import { Live } from "@/components/live";
 import { Wordmark } from "@/components/logo";
+import { Navigation } from "@/components/navigation";
 import { Avatar } from "@/components/ui";
 import { SHARE_IMAGE } from "@/lib/art";
 import { siteUrl } from "@/lib/format";
 import { getT } from "@/lib/i18n";
-import { db } from "@/lib/supabase/server";
-import { getViewer } from "@/lib/viewer";
+import { getNotes, getViewer } from "@/lib/viewer";
 import "./globals.css";
 
-const font = Mona_Sans({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-mona", display: "swap" });
+const font = localFont({ src: "../fonts/infellas-sans.woff2", weight: "400 700", variable: "--font-main", display: "swap", declarations: [{ prop: "font-stretch", value: "100% 125%" }] });
+/** Latin letters that neither Turkish nor English uses. Only fetched by a page that has one. */
+const rare = localFont({
+  src: "../fonts/infellas-sans-ext.woff2", weight: "400 700", variable: "--font-rare", display: "swap", preload: false, adjustFontFallback: false,
+  declarations: [{ prop: "font-stretch", value: "100% 125%" }, { prop: "unicode-range", value: "U+0100-011D, U+0120-012F, U+0132-015D, U+0160-024F, U+0259, U+1E00-1EFF, U+20A0-20AB, U+20AD-20B9, U+20BB-20C0, U+2113" }],
+});
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang, t } = await getT();
@@ -25,24 +30,19 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteUrl()),
     title: { default: `Infellas: ${t("fırsatlar, ekip ve çalışma alanı", "opportunities, teams and workspace")}`, template: "%s | Infellas" },
     description,
+    alternates: { canonical: "./" }, // the page itself, without filters and other additions to its address
     openGraph: { siteName: "Infellas", type: "website", locale: lang === "tr" ? "tr_TR" : "en_US", images: [SHARE_IMAGE] },
     twitter: { card: "summary_large_image" },
   };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [viewer, { lang, t }] = await Promise.all([getViewer(), getT()]);
-  const supabase = await db();
-  const [notes, unread] = viewer
-    ? await Promise.all([
-        supabase.from("notifications").select("id, kind, url, data, created_at, read_at").order("created_at", { ascending: false }).limit(8).then((r) => r.data ?? []),
-        supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null).then((r) => r.count ?? 0),
-      ])
-    : [[], 0];
+  const [viewer, { lang, t }, { notes, unread }] = await Promise.all([getViewer(), getT(), getNotes()]);
 
   return (
-    <html lang={lang} className={font.variable}>
+    <html lang={lang} className={`${font.variable} ${rare.variable}`}>
       <body className="flex min-h-dvh flex-col">
+        <Navigation />
         <LangProvider lang={lang}>
           <a href="#icerik" className="sr-only z-50 rounded-full bg-white px-4 py-2 font-semibold text-ink shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3">{t("İçeriğe geç", "Skip to content")}</a>
           <Header viewer={viewer && { username: viewer.username, full_name: viewer.full_name, isAdmin: viewer.isAdmin }}

@@ -866,6 +866,9 @@ isOneToOne: false
 "moderate_topic":
 { Args: { "p_action": string,"p_forum"?: string,"p_reason"?: string,"p_topic": string }; Returns: undefined
                            },
+"my_unused_images":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
 "remove_login":
 { Args: { "p_method": string }; Returns: string
                            },

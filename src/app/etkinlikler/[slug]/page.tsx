@@ -15,7 +15,7 @@ import { db } from "@/lib/supabase/server";
 import { getViewer, signInPath } from "@/lib/viewer";
 
 type Props = { params: Promise<{ slug: string }> };
-const load = cache(async (slug: string) => (await (await db()).from("events").select("*, owner:profiles!events_owner_id_fkey(username, full_name, avatar_path)").eq("slug", slug).maybeSingle()).data);
+const load = cache(async (slug: string) => (await (await db()).from("events").select("id, slug, owner_id, name, description, starts_at, online, place, url, attendee_count, owner:profiles!events_owner_id_fkey(username, full_name, avatar_path)").eq("slug", slug).maybeSingle()).data);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const e = await load((await params).slug);

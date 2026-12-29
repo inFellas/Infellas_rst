@@ -50,7 +50,11 @@ export async function TopicRow({ x, unread, board }: { x: TopicItem; unread?: bo
 export async function TopicList({ query: q, forumIds, empty }: { query: Query; forumIds?: string[]; empty?: React.ReactNode }) {
   const [{ t }, viewer, s] = await Promise.all([getT(), getViewer(), db()]);
   const page = pageOf(q), sort = one(q, "sira");
-  let query = s.rpc("search_topics", { q: one(q, "ara"), only_unread: !!viewer && !!one(q, "okunmamis"), only_followed: !!viewer && !!one(q, "takip") }, { count: "exact" }).select(TOPIC_COLUMNS);
+  const find = { q: one(q, "ara"), only_unread: !!viewer && !!one(q, "okunmamis"), only_followed: !!viewer && !!one(q, "takip") };
+  // The plain list reads the table itself, which lets the database use its indexes.
+  let query = find.q || find.only_unread || find.only_followed
+    ? s.rpc("search_topics", find, { count: "exact" }).select(TOPIC_COLUMNS)
+    : s.from("topics").select(TOPIC_COLUMNS, { count: "exact" });
   if (forumIds) query = query.in("forum_id", forumIds);
   if (one(q, "yanitsiz")) query = query.eq("reply_count", 0);
   if (one(q, "tur")) query = query.eq("kind", one(q, "tur"));

@@ -5,6 +5,6 @@ const config = [
   ...next,
   ...ts,
   { rules: { "@next/next/no-img-element": "off" } },
-  { ignores: [".next/**", ".open-next/**", ".wrangler/**", "supabase/**", "next-env.d.ts"] },
+  { ignores: [".next/**", "supabase/**", "next-env.d.ts"] },
 ];
 export default config;

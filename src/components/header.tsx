@@ -3,10 +3,9 @@ import Link from "@/components/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Bell, Menu, X } from "lucide-react";
-import { openNote, readAll } from "@/app/actions/account";
+import { openNote, readAll, signOut } from "@/app/actions/account";
 import { fmtAgo } from "@/lib/format";
 import { noteText, type Note } from "@/lib/notifications";
-import { browserDb } from "@/lib/supabase/client";
 import { useT } from "./i18n";
 import { changeLanguage } from "./language-wave";
 import { QuickSearch } from "./quick-search";
@@ -60,7 +59,6 @@ export function Header({ viewer, notes, unread, avatar }: {
   ];
   const glass = over ? "text-white hover:bg-white/15 hover:text-white" : "";
   const back = path.startsWith("/giris") || path.startsWith("/kayit") ? "" : `?sonra=${encodeURIComponent(path)}`;
-  const signOut = async () => { await browserDb().auth.signOut({ scope: "local" }); router.push("/"); router.refresh(); };
 
   return (
     <header className={`sticky top-0 z-30 border-b transition-colors duration-300 ${over ? "on-dark border-transparent text-white" : "border-line bg-white/90 text-ink backdrop-blur-md"}`}>
@@ -122,7 +120,7 @@ export function Header({ viewer, notes, unread, avatar }: {
                     <Link className={item} href="/calisma-alani/">{t("Çalışma alanı", "Workspace")}</Link>
                     <Link className={item} href="/ayarlar/">{t("Ayarlar", "Settings")}</Link>
                     {viewer.isAdmin && <Link className={item} href="/yonetim/">{t("Yönetim paneli", "Admin panel")}</Link>}
-                    <button type="button" className={`${item} border-t border-line`} onClick={signOut}>{t("Çıkış yap", "Sign out")}</button>
+                    <button type="button" className={`${item} border-t border-line`} onClick={() => start(async () => { await signOut(); router.push("/"); router.refresh(); })}>{t("Çıkış yap", "Sign out")}</button>
                   </div>
                 )}
               </div>
