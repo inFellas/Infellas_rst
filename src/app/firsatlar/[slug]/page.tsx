@@ -1,3 +1,4 @@
+import { CalendarDownload } from "@/components/calendar-download";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -73,6 +74,11 @@ export default async function Page({ params }: Props) {
             <ActionButton action={toggleSaved.bind(null, o.id, !saved)} pressed={saved} className={`btn w-full ${saved ? "btn-on" : ""}`}><Bookmark size={16} fill={saved ? "currentColor" : "none"} aria-hidden="true" />{saved ? t("Kaydedildi", "Saved") : t("Kaydet", "Save")}</ActionButton>
           ) : <Link href={signInPath(path)} className="btn w-full"><Bookmark size={16} aria-hidden="true" />{t("Kaydet", "Save")}</Link>}
         </div>
+        {!closed && o.deadline && !o.rolling && (
+          <div className="mt-3 [&>button]:w-full">
+            <CalendarDownload entry={{ id: "deadline-" + o.id, title: t("Son başvuru", "Deadline") + " · " + o.name, day: o.deadline, path }} />
+          </div>
+        )}
         <dl className="mt-6 space-y-3 border-t border-line pt-5 text-[0.93rem] [&_dt]:text-ink-3">
           <div><dt>{t("Tür", "Type")}</dt><dd>{pick(OPPORTUNITY_KINDS[o.kind as keyof typeof OPPORTUNITY_KINDS], lang)}</dd></div>
           <div><dt>{t("Uygun aşama", "Suitable stage")}</dt><dd>{o.stages.length ? o.stages.map((x) => pick(STAGES[x as keyof typeof STAGES], lang)).join(", ") : unknown}{o.stages.length > 0 && mark}</dd></div>

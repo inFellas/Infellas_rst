@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { Explore } from "@/components/home/explore";
+import { SavedSearches } from "@/components/saved-searches";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Cover, Icon3D, wallStyle } from "@/components/art/art";
@@ -28,34 +31,17 @@ const SKILLS: { label: Label; art: Art }[] = [
 ];
 
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
-  const [{ t, lang }, s, q] = await Promise.all([getT(), db(), searchParams]);
-  const [closing, startups, roles, topics, events, sections] = await Promise.all([
-    s.from("opportunities").select("slug, name, organization, kind, deadline, checked_on").eq("published", true).gte("deadline", today()).lte("deadline", inDays(90)).order("deadline").order("name").limit(200).then((r) => r.data ?? []),
-    s.from("startups").select("id, slug, name, tagline, field, stage, city, logo_path, cover_path, roles(slug, title, is_open)").order("created_at", { ascending: false }).limit(3).then((r) => r.data ?? []),
-    s.from("roles").select("id, slug, title, kind, skills, work_mode, is_open, startups(name, slug, city, logo_path, tagline)").eq("is_open", true).order("created_at", { ascending: false }).limit(3).then((r) => r.data ?? []),
-    s.from("topics").select(TOPIC_COLUMNS).order("last_post_at", { ascending: false }).limit(5).then((r) => r.data ?? []),
-    s.from("events").select("id, slug, name, starts_at, online, place, attendee_count").gte("starts_at", new Date().toISOString()).order("starts_at").limit(3).then((r) => r.data ?? []),
-    s.from("forums").select("id, slug, name_tr, name_en").is("parent_id", null).order("sort").then((r) => r.data ?? []),
-  ]);
-  const all = (o: Record<string, Label>, n = 9) => Object.values(o).slice(0, n).map((l) => pick(l, lang));
-  const steps: Step[] = [
-    { title: t("Fırsatını seç", "Pick your opportunity"), body: t("Yarışma, hibe, kuluçka ve teknoparklar son başvuru tarihine göre sıralı. Kaydettiğinin tarihi yaklaşınca haber veririz.", "Competitions, grants, incubators and technology parks, ordered by deadline. We remind you before a saved one closes."), art: KIND_ART.yarisma, labels: all(OPPORTUNITY_KINDS) },
-    { title: t("Startup'ını tanıt", "Present your startup"), body: t("Çözdüğün sorunu, çözümünü ve kimin için olduğunu yaz. Fikir aşamasındaysan da ekleyebilirsin.", "Write down the problem, your solution and who it is for. An idea is enough to start."), art: KIND_ART.kulucka, labels: all(STAGES) },
-    { title: t("Açık rol yayımla", "Open a role"), body: t("Kimi aradığını, hangi becerilere ihtiyacın olduğunu ve nasıl çalışacağınızı söyle.", "Say who you are looking for, which skills you need and how you will work."), art: { wall: "turq", icon: "megaphone" }, labels: [...all(ROLE_KINDS), ...all(WORK_MODES)] },
-    { title: t("Başvuranla konuş, kararını ver", "Talk to applicants, then decide"), body: t("Karar vermeden önce mesajlaşabilirsiniz. GitHub ve LinkedIn bağlantıları kabulden sonra açılır, aday isterse daha önce de gösterir.", "You can message each other before deciding. GitHub and LinkedIn links open once accepted, or earlier if the applicant chooses."), art: { wall: "mercan", icon: "handshake" }, labels: [pick(APPLICATION_STATUS.pending, lang), pick(APPLICATION_STATUS.accepted, lang)] },
-    { title: t("Birlikte çalışın", "Work together"), body: t("Kabul ettiğin kişi ekibin çalışma alanına girer. Orayı yalnızca ekip görür.", "The person you accept joins the team's workspace. Only the team can see it."), art: { wall: "cobalt", icon: "kanban" }, labels: [t("Görevler", "Tasks"), t("Notlar", "Notes"), t("Takvim", "Calendar"), t("Dosyalar", "Files"), t("Mesajlar", "Messages")] },
-  ];
-
+  const [{ t }, q] = await Promise.all([getT(), searchParams]);
   return (
     <>
       {one(q, "hesap") === "silindi" && <p role="status" className="fixed inset-x-4 top-20 z-40 mx-auto w-fit rounded-xl bg-ok-wash px-5 py-3 font-medium text-ok shadow-lg">{t("Hesabın silindi.", "Your account was deleted.")}</p>}
-      <section className="on-dark relative isolate -mt-[calc(4.25rem+1px)] flex min-h-[min(100svh,58rem)] overflow-hidden text-white max-lg:min-h-[min(100svh,50rem)]">
+      <section className="on-dark relative isolate -mt-[calc(4.25rem+1px)] flex min-h-dvh overflow-hidden bg-deep text-white">
         <HeroStage />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,#1628a4_12%,#1628a4d9_38%,#1628a400_62%)] lg:bg-[linear-gradient(90deg,#1628a4f2_4%,#1628a4c4_36%,#1628a400_62%)]" />
-        <div className="wrap flex flex-col justify-start pt-28 pb-16 lg:justify-center lg:pt-24">
-          <h1 className="rise text-[clamp(3.9rem,10.6vw,9.6rem)] leading-[0.88] tracking-[-0.04em]">{t("Ya", "What")}<br />{t("olursa?", "if?")}</h1>
+        <div className="wrap flex flex-col justify-start pt-28 pb-24 lg:justify-center lg:pt-24">
+          <h1 className="rise text-[clamp(3.9rem,10.6vw,9.6rem)] leading-[0.88] tracking-[-0.04em]">{t("Ya", "What")}<br /><span className="whitespace-nowrap">{t("olursa", "if")}<span className="hero-question ml-[0.085em] inline-block origin-bottom text-safran">?</span></span></h1>
           <p className="rise mt-6 max-w-[34ch] text-[clamp(1.08rem,1.5vw,1.35rem)] leading-snug font-medium text-white [animation-delay:0.12s]">
-            {t("Infellas, fikri olan öğrencileri yarışmalarla, desteklerle ve ekip arkadaşlarıyla buluşturur.", "Infellas brings students with an idea together with competitions, grants and teammates.")}
+            {t("Öğrenci girişimcilerle tanış, fikrine uygun desteği bul ve ilk prototipini ekibinle geliştir.", "Meet student founders, find funding for your idea and build your first prototype together.")}
           </p>
           <div className="rise mt-8 flex flex-wrap gap-3 [animation-delay:0.22s]">
             <Link className="btn btn-lg btn-light" href="/firsatlar/">{t("Fırsatlara bak", "See opportunities")}</Link>
@@ -64,10 +50,41 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         </div>
       </section>
 
+      <Explore />
+
+      <div className="wrap [&>section]:mt-12"><SavedSearches /></div>
+      <Suspense fallback={<div className="wrap mt-16" role="status"><p className="meta">{t("Topluluk içerikleri yükleniyor…", "Loading community activity…")}</p></div>}>
+        <CommunitySections />
+      </Suspense>
+    </>
+  );
+}
+
+// Stream database-backed sections independently from the first two screens.
+async function CommunitySections() {
+  const [{ t, lang }, s] = await Promise.all([getT(), db()]);
+  const [closing, startups, roles, topics, events, sections] = await Promise.all([
+    s.from("opportunities").select("slug, name, organization, kind, deadline, checked_on").eq("published", true).gte("deadline", today()).lte("deadline", inDays(90)).order("deadline").order("name").limit(201).then((r) => r.data ?? []),
+    s.from("startups").select("id, slug, name, tagline, field, stage, city, logo_path, cover_path, roles(slug, title, is_open)").order("created_at", { ascending: false }).limit(3).then((r) => r.data ?? []),
+    s.from("roles").select("id, slug, title, kind, skills, work_mode, is_open, startups(name, slug, city, logo_path, tagline)").eq("is_open", true).order("created_at", { ascending: false }).limit(3).then((r) => r.data ?? []),
+    s.from("topics").select(TOPIC_COLUMNS).order("last_post_at", { ascending: false }).limit(5).then((r) => r.data ?? []),
+    s.from("events").select("id, slug, name, starts_at, online, place, attendee_count").gte("starts_at", new Date().toISOString()).order("starts_at").limit(3).then((r) => r.data ?? []),
+    s.from("forums").select("id, slug, name_tr, name_en").is("parent_id", null).order("sort").then((r) => r.data ?? []),
+  ]);
+  const all = (o: Record<string, Label>, n = 9) => Object.values(o).slice(0, n).map((l) => pick(l, lang));
+  const steps: Step[] = [
+    { href: "/firsatlar/", action: t("Fırsatları incele", "Explore opportunities"), title: t("Fırsatını seç", "Pick your opportunity"), body: t("Yarışma, hibe, kuluçka ve teknoparklar son başvuru tarihine göre sıralı. Kaydettiğinin tarihi yaklaşınca haber veririz.", "Competitions, grants, incubators and technology parks, ordered by deadline. We remind you before a saved one closes."), art: KIND_ART.yarisma, labels: all(OPPORTUNITY_KINDS) },
+    { href: "/fikir-atolyesi/", action: t("Fikir Atölyesi’nde taslak hazırla", "Draft in Idea Studio"), title: t("Startup'ını tanıt", "Present your startup"), body: t("Çözdüğün sorunu, çözümünü ve kimin için olduğunu yaz. Fikir aşamasındaysan da ekleyebilirsin.", "Write down the problem, your solution and who it is for. An idea is enough to start."), art: KIND_ART.kulucka, labels: all(STAGES) },
+    { href: "/ekip/", action: t("Örnek ilanları incele", "Browse open roles"), title: t("Açık rol yayımla", "Open a role"), body: t("Kimi aradığını, hangi becerilere ihtiyacın olduğunu ve nasıl çalışacağınızı söyle.", "Say who you are looking for, which skills you need and how you will work."), art: { wall: "turq", icon: "megaphone" }, labels: [...all(ROLE_KINDS), ...all(WORK_MODES)] },
+    { href: "/ekip/gelen-basvurular/", action: t("Gelen başvurular", "Incoming applications"), title: t("Başvuranla konuş, kararını ver", "Talk to applicants, then decide"), body: t("Karar vermeden önce mesajlaşabilirsiniz. GitHub ve LinkedIn bağlantıları kabulden sonra açılır, aday isterse daha önce de gösterir.", "You can message each other before deciding. GitHub and LinkedIn links open once accepted, or earlier if the applicant chooses."), art: { wall: "mercan", icon: "handshake" }, labels: [pick(APPLICATION_STATUS.pending, lang), pick(APPLICATION_STATUS.accepted, lang)] },
+    { href: "/calisma-alani/", action: t("Çalışma alanına git", "Open workspace"), title: t("Birlikte çalışın", "Work together"), body: t("Kabul ettiğin kişi ekibin çalışma alanına girer. Orayı yalnızca ekip görür.", "The person you accept joins the team's workspace. Only the team can see it."), art: { wall: "cobalt", icon: "kanban" }, labels: [t("Görevler", "Tasks"), t("Notlar", "Notes"), t("Takvim", "Calendar"), t("Dosyalar", "Files"), t("Mesajlar", "Messages")] },
+  ];
+
+  return (
+    <>
       {closing.length > 0 && (
         <section aria-label={t("Son tarihi yaklaşan fırsatlar", "Opportunities closing soon")} className="wrap pt-24">
-          <DeadlineDial all={closing.map((o) => daysUntil(o.deadline!))} items={closing.slice(0, 6).map((o) => ({ slug: o.slug, name: o.name, organization: o.organization, days: daysUntil(o.deadline!), date: fmtDate(o.deadline!, lang), checked: !!o.checked_on, art: opportunityArt(o.kind, o.slug) }))} />
-          <p className="mt-10"><Link className="btn" href="/firsatlar/">{t("Tüm fırsatlar", "All opportunities")}<ArrowRight size={17} aria-hidden="true" /></Link></p>
+          <DeadlineDial truncated={closing.length > 200} all={closing.slice(0, 200).map((o) => daysUntil(o.deadline!))} items={closing.slice(0, 6).map((o) => ({ slug: o.slug, name: o.name, organization: o.organization, days: daysUntil(o.deadline!), date: fmtDate(o.deadline!, lang), checked: !!o.checked_on, art: opportunityArt(o.kind, o.slug) }))} />
         </section>
       )}
 
@@ -94,6 +111,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
 
         <section>
           <Head title={t("Takıldığın yeri foruma sor", "Stuck? Ask the forum")} href="/forum/" more={t("Foruma git", "Go to the forum")} />
+          {!sections.length && <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              ["/forum/konular/?durum=acik&tur=soru", t("Çözüm bekleyen sorular", "Questions to solve")],
+              ["/forum/konular/?tur=tartisma", t("Tartışmaları keşfet", "Explore discussions")],
+            ].map(([href, title]) => <Link key={href} href={href} className="flex items-center justify-between rounded-2xl bg-wash p-6 font-semibold hover:bg-accent-wash">{title}<ArrowRight size={18}/></Link>)}
+          </div>}
           <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
             {sections.map((f) => (
               <li key={f.id} className="group relative">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilterForm } from "@/components/form";
+import { SavedSearches } from "@/components/saved-searches";
 import { Band } from "@/components/art/art";
 import { EventCard } from "@/components/rows";
 import { Empty, LoadError, one, Pager, pageOf, type Query } from "@/components/ui";
@@ -26,7 +27,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
       <Band art={{ wall: "turq", icon: "calendar-days" }} title={t("Etkinlikler", "Events")} about={t("Buluşma, atölye ve sunum günleri. Katıldıkların takvimine düşer.", "Meetups, workshops and demo days. The ones you join appear in your calendar.")}
         action={<Link className="btn btn-light" href="/etkinlikler/yeni/">{t("Etkinlik ekle", "Add an event")}</Link>} />
       <div className="wrap pt-10">
-      <FilterForm className="mb-10 max-w-md"><input type="search" name="ara" defaultValue={one(q, "ara")} className="field" aria-label={t("Etkinlik ara", "Search events")} placeholder={t("Ad, açıklama veya yer ara", "Search name, description or place")} /></FilterForm>
+      <FilterForm key={one(q, "ara")} className="mb-4 max-w-md"><input type="search" name="ara" defaultValue={one(q, "ara")} className="field" aria-label={t("Etkinlik ara", "Search events")} placeholder={t("Ad, açıklama veya yer ara", "Search name, description or place")} /></FilterForm>
+      <SavedSearches route="/etkinlikler/" query={q} />
       {error ? <LoadError /> : data.length ? (
         <><ul className="cards">{data.map((e) => <EventCard key={e.id} e={e} />)}</ul><Pager query={q} total={count ?? 0} size={PAGE_SIZE} /></>
       ) : <Empty icon="calendar-days" title={t("Yaklaşan etkinlik yok", "No upcoming events")}>{t("Düzenlediğin veya bildiğin bir etkinliği ekleyebilirsin.", "Add one you are organising or know about.")}</Empty>}

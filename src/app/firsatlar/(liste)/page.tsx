@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilterForm } from "@/components/form";
+import { SavedSearches } from "@/components/saved-searches";
 import { Band, Cover } from "@/components/art/art";
 import { OpportunityCard } from "@/components/rows";
 import { Empty, LoadError, one, Options, Pager, pageOf, type Query } from "@/components/ui";
@@ -29,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
   if (one(q, "sehir")) query = query.eq("city", one(q, "sehir"));
   if (past) query = query.lt("deadline", today());
   else if (until === "acik") query = query.eq("rolling", true);
-  else if (/^\d+$/.test(until)) {
+  else if (/^\d{1,3}$/.test(until)) {
     const end = new Date(Date.parse(today()) + Number(until) * 864e5).toISOString().slice(0, 10);
     query = query.gte("deadline", today()).lte("deadline", end);
   } else query = query.or(`deadline.gte.${today()},deadline.is.null`);
@@ -59,18 +60,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
           );
         })}
       </ul>
-      <FilterForm key={JSON.stringify(q)} className="mb-10 grid grid-cols-2 gap-2.5 lg:grid-cols-[1.6fr_repeat(4,1fr)_auto]">
+      <FilterForm key={JSON.stringify(q)} className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-[1.6fr_repeat(4,1fr)_auto]">
         <input type="search" name="ara" defaultValue={one(q, "ara")} className="field col-span-2 lg:col-span-1" aria-label={t("Fırsat ara", "Search opportunities")} placeholder={t("Ad, kurum veya şehir ara", "Search name, organisation or city")} />
         <select name="tur" defaultValue={one(q, "tur")} className="field" aria-label={t("Tür", "Type")}><option value="">{t("Tüm türler", "All types")}</option><Options from={OPPORTUNITY_KINDS} lang={lang} /></select>
         <select name="asama" defaultValue={one(q, "asama")} className="field" aria-label={t("Aşama", "Stage")}><option value="">{t("Tüm aşamalar", "All stages")}</option><Options from={STAGES} lang={lang} /></select>
         <select name="sehir" defaultValue={one(q, "sehir")} className="field" aria-label={t("Şehir", "City")}><option value="">{t("Tüm şehirler", "All cities")}</option>{cities.map((c) => <option key={c}>{c}</option>)}</select>
         <select name="sure" defaultValue={until} className="field" aria-label={t("Son tarih", "Deadline")}>
           <option value="">{t("Tüm tarihler", "Any deadline")}</option>
+          <option value="0">{t("Bugün", "Today")}</option>
+          {/^\d{1,3}$/.test(until) && !["0", "7", "30", "90"].includes(until) && <option value={until}>{t(`${until} gün içinde`, `Within ${until} ${until === "1" ? "day" : "days"}`)}</option>}
           <option value="7">{t("7 gün içinde", "Within 7 days")}</option><option value="30">{t("30 gün içinde", "Within 30 days")}</option><option value="90">{t("90 gün içinde", "Within 90 days")}</option>
           <option value="acik">{t("Sürekli açık", "Always open")}</option>
         </select>
         <label className="check"><input type="checkbox" name="gecmis" value="1" defaultChecked={past} className="size-4.5 accent-accent" />{t("Geçmişi göster", "Show past")}</label>
       </FilterForm>
+      <SavedSearches route="/firsatlar/" query={{ ...q, sehir: cities.find((city) => city === one(q, "sehir")) }} />
       {error ? <LoadError /> : data.length ? (
         <>
           <ul className="cards">{data.map((o, i) => <OpportunityCard key={o.id} o={o} eager={i < 4} wide={i === 0 && page === 1 && !filtered && !!o.deadline} />)}</ul>

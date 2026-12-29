@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilterForm } from "@/components/form";
+import { SavedSearches } from "@/components/saved-searches";
 import { Band, Cover } from "@/components/art/art";
 import { StartupCard } from "@/components/rows";
 import { Empty, LoadError, one, Options, Pager, pageOf, type Query } from "@/components/ui";
@@ -48,13 +49,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
           );
         })}
       </ul>
-      <FilterForm key={JSON.stringify(q)} className="mb-10 grid grid-cols-2 gap-2.5 lg:grid-cols-[1.6fr_repeat(3,1fr)_auto]">
+      <FilterForm key={JSON.stringify(q)} className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-[1.6fr_repeat(3,1fr)_auto]">
         <input type="search" name="ara" defaultValue={one(q, "ara")} className="field col-span-2 lg:col-span-1" aria-label={t("Startup ara", "Search startups")} placeholder={t("Ad, konu veya beceri ara", "Search name, topic or skill")} />
         <select name="alan" defaultValue={one(q, "alan")} className="field" aria-label={t("Alan", "Field")}><option value="">{t("Tüm alanlar", "All fields")}</option><Options from={FIELDS} lang={lang} /></select>
         <select name="asama" defaultValue={one(q, "asama")} className="field" aria-label={t("Aşama", "Stage")}><option value="">{t("Tüm aşamalar", "All stages")}</option><Options from={STAGES} lang={lang} /></select>
         <select name="sehir" defaultValue={one(q, "sehir")} className="field" aria-label={t("Şehir", "City")}><option value="">{t("Tüm şehirler", "All cities")}</option>{cities.map((c) => <option key={c}>{c}</option>)}</select>
         <label className="check"><input type="checkbox" name="rol" value="1" defaultChecked={hiring} className="size-4.5 accent-accent" />{t("Açık rolü olan", "Has open roles")}</label>
       </FilterForm>
+      <SavedSearches route="/startuplar/" query={{ ...q, sehir: cities.find((city) => city === one(q, "sehir")) }} />
       {error ? <LoadError /> : data.length ? (
         <><ul className="cards">{data.map((x, i) => <StartupCard key={x.id} s={x} eager={i < 3} />)}</ul><Pager query={q} total={count ?? 0} size={PAGE_SIZE} /></>
       ) : (

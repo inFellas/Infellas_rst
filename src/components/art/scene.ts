@@ -31,7 +31,13 @@ function studio(renderer: WebGLRenderer) {
   };
   box(9, 2.4, -6, 7, 6, 11); box(2, 9, 9, 2, 5, 5, "#fff2e6"); box(11, 1.2, 0, -9, 4, 3, "#dfe6ff");
   const gen = new PMREMGenerator(renderer);
-  const map = gen.fromScene(s, 0.012).texture;
+  const map = gen.fromScene(s, 0.012);
+  for (const mesh of s.children) {
+    if (mesh instanceof Mesh) {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  }
   gen.dispose();
   return map;
 }
@@ -68,7 +74,8 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
   scene.background = new Color("#1628a4");
-  scene.environment = studio(renderer);
+  const environment = studio(renderer);
+  scene.environment = environment.texture;
   scene.environmentIntensity = 0.62;
   const camera = new PerspectiveCamera(33.4, 1, 1, 40);
 
@@ -76,7 +83,7 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   const sun = new DirectionalLight("#ffffff", 2.6);
   sun.position.set(-6, 7, 11);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 8, bottom: -8, near: 2, far: 28 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5;
   scene.add(sun);
@@ -133,11 +140,11 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   scene.add(logo);
 
   // Framing: the logo sits on the right of a wide screen and at the bottom of a tall one.
-  let sharp = 1.75;
+  let sharp = 1.5;
   const frame = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, sharp));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, sharp, Math.sqrt(2200000 / (w * h))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const tall = w / h < 1.05;
@@ -155,6 +162,7 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   const pointer = new Vector2(9, 9), ray = new Raycaster(), ground = new Plane(new Vector3(0, 0, 1), 0), at = new Vector3();
   let inside = false, lastTile = -1, hop = 0;
   const move = (e: PointerEvent) => {
+    if (!shown || document.hidden) return;
     const r = canvas.getBoundingClientRect();
     inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
     if (!inside) return;
@@ -165,35 +173,65 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     const k = i >= 0 && i < nx && j >= 0 && j < ny ? j * nx + i : -1;
     if (k !== lastTile) { lastTile = k; turn(tiles[k]); }
   };
+  // Keep the ripple on the scene clock so pausing also freezes pending tiles.
+  const ripples = new Map<(typeof tiles)[number], { due: number; glow: number }>();
+  const ripple = (x: number, y: number, radius: number, power: number) => {
+    for (const tile of tiles) {
+      const distance = Math.hypot(tile.x - x, tile.y - y);
+      if (distance > radius) continue;
+      ripples.set(tile, { due: clock + distance * .115, glow: power * (1 - distance / (radius + 1)) });
+    }
+  };
   const press = (e: PointerEvent) => {
+    if (!shown || (e.target instanceof Element && e.target.closest("button,a"))) return;
     move(e);
     if (!inside) return;
     ray.setFromCamera(pointer, camera);
-    if (ray.intersectObject(logo, true).length) { hop = 1; return; }
-    const near = tiles.filter((t) => Math.hypot(t.x - at.x, t.y - at.y) < 2.1);
-    near.forEach((t) => setTimeout(() => turn(t, 1 - Math.hypot(t.x - at.x, t.y - at.y) / 3), Math.hypot(t.x - at.x, t.y - at.y) * 110));
+    if (ray.intersectObject(logo, true).length) {
+      hop = 1;
+      ripple(logo.position.x, logo.position.y, 4, 1);
+    } else ripple(at.x, at.y, 2.1, 1);
   };
 
   // Loop: runs only while the stage is on screen.
   let raf = 0, last = 0, clock = 0, idle = 0, shown = true, first = true;
+  let nextWave = 4;
   const lean = new Vector2();
   // A machine that cannot keep up gets fewer pixels first, and the still picture if that is not enough.
-  let frames = 0, spent = 0, stalls = 0;
+  // Warm up shaders, then require sustained slow frames before degrading quality.
+  let frames = 0, spent = 0, slowWindows = 0, stalls = 0;
   const paced = (ms: number) => {
-    if (ms > 160 && ++stalls > 2) return false;
-    if (++frames <= 3) return true;
-    spent += ms;
-    if (frames < 13) return true;
-    const mean = spent / 10;
-    frames = 3; spent = 0;
-    if (mean < 30) return true;
-    if (sharp > 1 && mean < 70) { sharp = 1; frame(); return true; }
-    return mean < 45;
+    // A software renderer can take seconds per frame. Avoid a long stall there.
+    stalls = ms > 200 ? stalls + 1 : 0;
+    if (stalls >= 4) return false;
+    if (++frames <= 8) return true;
+    spent += Math.min(ms, 150);
+    if (frames < 32) return true;
+    const mean = spent / 24;
+    frames = 8;
+    spent = 0;
+    if (mean < 36) { slowWindows = 0; return true; }
+    if (sharp > .75) {
+      sharp = Math.max(.75, Math.min(sharp, renderer.getPixelRatio()) * .75);
+      frame();
+      return true;
+    }
+    slowWindows = mean > 72 ? slowWindows + 1 : 0;
+    return slowWindows < 2;
   };
   const draw = (now: number) => {
     if (last && !paced(now - last)) { raf = 0; onSlow(); return; }
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now; clock += dt; idle -= dt;
+    if (clock >= nextWave) {
+      nextWave = clock + 12;
+      if (!ripples.size) ripple(logo.position.x, logo.position.y, 3.6, .65);
+    }
+    for (const [tile, pulse] of ripples) {
+      if (pulse.due > clock) continue;
+      turn(tile, pulse.glow);
+      ripples.delete(tile);
+    }
     if (idle < 0) { idle = 0.55; const v = tiles[Math.floor(Math.random() * tiles.length)]; turn(v, 0.35); }
     for (const t of tiles) {
       if (!t.moving) continue;
@@ -214,7 +252,7 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     if (first) { first = false; onReady(); }
     raf = requestAnimationFrame(draw);
   };
-  const run = () => { cancelAnimationFrame(raf); raf = 0; if (shown && !document.hidden) { last = 0; frames = spent = stalls = 0; raf = requestAnimationFrame(draw); } };
+  const run = () => { cancelAnimationFrame(raf); raf = 0; if (shown && !document.hidden) { last = 0; frames = spent = slowWindows = stalls = 0; raf = requestAnimationFrame(draw); } };
   const seen = new IntersectionObserver(([e]) => { shown = e.isIntersecting; run(); });
   seen.observe(canvas);
   const sized = new ResizeObserver(frame);
@@ -230,8 +268,8 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
       cancelAnimationFrame(raf); seen.disconnect(); sized.disconnect();
       document.removeEventListener("visibilitychange", run);
       removeEventListener("pointermove", move); area.removeEventListener("pointerdown", press as EventListener);
-      scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshStandardMaterial).dispose(); } });
-      scene.environment?.dispose(); renderer.dispose();
+      scene.traverse((o) => { if (o instanceof InstancedMesh) o.dispose(); if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshStandardMaterial).dispose(); } });
+      environment.dispose(); sun.shadow.dispose(); renderer.dispose();
     },
   };
 }

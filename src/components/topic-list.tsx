@@ -1,3 +1,4 @@
+import { SavedSearches } from "@/components/saved-searches";
 import Link from "next/link";
 import { CircleCheck, Lock, MessageSquare, Pin } from "lucide-react";
 import { fmtNumber } from "@/lib/format";
@@ -74,6 +75,7 @@ export async function TopicList({ query: q, forumIds, empty }: { query: Query; f
         <select name="durum" defaultValue={one(q, "durum")} className="field" aria-label={t("Durum", "Status")}><option value="">{t("Her durum", "Any status")}</option><option value="acik">{t("Çözüm bekleyen", "Unsolved")}</option><option value="cozuldu">{t("Çözüldü", "Solved")}</option></select>
         <label className="check"><input type="checkbox" name="yanitsiz" value="1" defaultChecked={!!one(q, "yanitsiz")} className="size-4.5 accent-accent" />{t("Yanıtsız", "Unanswered")}</label>
       </FilterForm>
+      {!forumIds && <SavedSearches route="/forum/konular/" query={q} />}
       {one(q, "etiket") && <p className="mb-4">{t("Etiket:", "Tag:")} <strong>#{one(q, "etiket")}</strong> <Link className="link ml-2" href="/forum/konular/">{t("Kaldır", "Clear")}</Link></p>}
       {error ? <LoadError /> : data.length ? (
         <>

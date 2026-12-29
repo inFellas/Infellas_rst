@@ -1,3 +1,4 @@
+import { CalendarDownload } from "@/components/calendar-download";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,6 +41,7 @@ export default async function Page({ params }: Props) {
         {past ? <span className="tag">{t("Bu etkinlik geçti", "This event is over")}</span>
           : viewer ? <ActionButton action={toggleAttend.bind(null, e.id, !going)} pressed={going} className={going ? "btn btn-on" : "btn btn-primary"}>{going ? t("Katılıyorsun, vazgeç", "You are going. Cancel") : t("Katıl", "Join")}</ActionButton>
           : <Link className="btn btn-primary" href={signInPath(path)}>{t("Katıl", "Join")}</Link>}
+        {!past && <CalendarDownload entry={{ id: "event-" + e.id, title: e.name, instant: e.starts_at, path, location: e.place || (e.online ? t("Çevrim içi", "Online") : undefined) }} />}
         <span className="text-ink-2">{t(`${fmtNumber(e.attendee_count, lang)} kişi katılıyor`, `${fmtNumber(e.attendee_count, lang)} attending`)}</span>
       </div>
       <p className="meta mt-8">{t("Ekleyen:", "Added by")} <PersonLink person={e.owner} className="link" /></p>
