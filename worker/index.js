@@ -3,6 +3,8 @@
 // minute at most and served from Cloudflare's cache. Members always get a page made for them.
 import { WorkerEntrypoint } from "cloudflare:workers";
 import next from "../.open-next/worker.js";
+// Loads Next.js while the Worker starts, which has its own limit, instead of during the first request.
+import "../.open-next/server-functions/default/handler.mjs";
 
 const FRESH = "public, max-age=60, stale-while-revalidate=600, stale-if-error=86400";
 // Next.js answers the same address differently depending on these.
