@@ -19,6 +19,9 @@ export const db = cache(async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      // Skip repeated connection attempts only in the offline development preview.
+      ...(process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY === "local-preview"
+        ? { db: { retry: false } } : {}),
       global: { fetch: logged },
       cookies: {
         getAll: () => store.getAll(),

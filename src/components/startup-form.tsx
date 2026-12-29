@@ -1,3 +1,4 @@
+import { IdeaImport } from "./idea-import";
 import { saveStartup } from "@/app/actions/content";
 import { today } from "@/lib/format";
 import { getT } from "@/lib/i18n";
@@ -15,6 +16,7 @@ export async function StartupForm({ s, userId }: { s?: Tables<"startups">; userI
   const optional = t("isteğe bağlı", "optional");
   return (
     <ActionForm action={saveStartup.bind(null, s?.id ?? null)} className="narrow space-y-5">
+      {!s && <IdeaImport />}
       <CityList />
       <TextField name="name" label={t("Ad", "Name")} value={s?.name} required />
       <TextField name="tagline" label={t("Tek cümlelik tanıtım", "One-sentence description")} value={s?.tagline} required placeholder={t("Örnek: Küçük üreticiler için sulama takvimi", "Example: Irrigation planning for small farms")} />

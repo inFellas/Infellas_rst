@@ -15,10 +15,11 @@ Dokümanda açık bırakılan veya uygulanırken seçilmesi gereken noktalar.
 **Tasarım**
 - İlk sade tasarımı Reşit beğenmedi: görsel, hareket ve etkileşim yoktu, yazı tipi sıradandı. Site baştan tasarlandı.
 - Görsel dünya logodan geliyor: "if" harflerinin yuvarlak çizgisi 3B sırlı borulara dönüştü. Renkler İznik çinisinden: kobalt, turkuaz, mercan, safran.
-- Ana sayfanın başlığı "Ya tutarsa?" (Reşit'in isteği). Logodaki top kırmızı değil safran sarısı; tarih çubuğunun topu, giriş sayfası ve sekme simgesi de aynı renkte.
+- Ana sayfanın başlığı "Ya tutarsa?" (Reşit'in isteği). Logodaki top turuncu (Reşit'in seçimi); tarih çubuğunun topu, giriş sayfası ve sekme simgesi de aynı renkte.
 - Ana sayfada canlı 3B sahne var. Karolar farenin altında döner, tıklayınca dalga yayılır. Cihaz yetişemezse, veri tasarrufu açıksa veya hareket azaltma seçiliyse aynı sahnenin resmi görünür.
 - Son tarih çubuğu sürüklenir ve o süre içinde kapanan fırsatlar yanar. Fikirden ekibe giden yol kaydırdıkça ilerler. Karttan ayrıntıya geçerken görsel büyüyerek açılır.
 - Kendi görseli olmayan her fırsat, startup, etkinlik ve profil kendine özgü bir duvar kesiti alır. Fotoğrafsız üye, logodaki nokta gibi sırlı bir top olur.
+- Yusuf Mete Aloğlu'nun `inFellas/infellas-next` deposunda geliştirdikleri 29 Aralık'ta birleştirildi: ana sayfada "Bugün ne arıyorsun?" keşif alanı, Fikir Atölyesi ve 60 saniyelik sunum provası, hızlı arama (Ctrl/⌘ K), kayıtlı aramalar, takvime ekleme, dil dalgası, sürüklenebilen top. Reşit'in kararıyla "Ya tutarsa?" başlığı bizden kaldı, geri kalanında onun sürümü esas alındı. `inFellas/infellas-web` örnek verili eski bir tanıtım olduğu için alınmadı.
 - Yazı tipi Mona Sans (ücretsiz, siteyle birlikte sunulur). Yuvarlak uçlu biçim yalnızca basılan şeylerde kullanılır.
 - Görseller bu iş için üretildi. Stok görsel veya ücretli hizmet kullanılmadı.
 

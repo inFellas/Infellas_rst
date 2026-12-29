@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilterForm } from "@/components/form";
+import { SavedSearches } from "@/components/saved-searches";
 import { RoleCard } from "@/components/rows";
 import { TeamTabs } from "@/components/team-tabs";
 import { Empty, LoadError, one, Options, Pager, pageOf, type Query } from "@/components/ui";
@@ -31,11 +32,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
     s.from("opportunities").select("id, name").eq("published", true).or(`deadline.gte.${today()},deadline.is.null`).order("name").then((r) => r.data ?? []),
   ]);
   const filtered = Object.keys(q).length > 0;
+  const target = opportunities.find((opportunity) => opportunity.id === uuid(q.firsat)?.toLowerCase());
   return (
     <>
       <TeamTabs at="roles" />
       <div className="wrap">
-      <FilterForm className="mb-6 grid grid-cols-2 gap-2.5 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
+      <FilterForm key={JSON.stringify(q)} className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
         <input type="search" name="ara" defaultValue={one(q, "ara")} className="field col-span-2 lg:col-span-1" aria-label={t("Rol ara", "Search roles")} placeholder={t("Rol, beceri veya startup ara", "Search role, skill or startup")} />
         <select name="tur" defaultValue={one(q, "tur")} className="field" aria-label={t("Rol türü", "Role type")}><option value="">{t("Tüm roller", "All roles")}</option><Options from={ROLE_KINDS} lang={lang} /></select>
         <select name="calisma" defaultValue={one(q, "calisma")} className="field" aria-label={t("Çalışma biçimi", "Work style")}><option value="">{t("Her çalışma biçimi", "Any work style")}</option><Options from={WORK_MODES} lang={lang} /></select>
@@ -43,6 +45,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Que
         <select name="firsat" defaultValue={one(q, "firsat")} className="field" aria-label={t("Hedef fırsat", "Target opportunity")}><option value="">{t("Tüm hedefler", "Any target")}</option>{opportunities.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
         {viewer && <label className="check col-span-2 lg:col-span-5"><input type="checkbox" name="bana-uygun" value="1" defaultChecked={mine} className="size-4.5 accent-accent" />{t("Becerilerime uygun", "Matches my skills")}</label>}
       </FilterForm>
+      <SavedSearches route="/ekip/" query={{ ...q, sehir: cities.find((city) => city === one(q, "sehir")), firsat: target?.id, "bana-uygun": mine ? "1" : undefined }} opportunityName={target?.name} />
       {error ? <LoadError /> : data.length ? (
         <><ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{data.map((r) => <RoleCard key={r.id} r={r} />)}</ul><Pager query={q} total={count ?? 0} size={PAGE_SIZE} /></>
       ) : (

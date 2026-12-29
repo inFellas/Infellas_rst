@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
   const list = (path: string, rows: { slug: string }[] | null) => (rows ?? []).map((x) => ({ url: `${base}${path}${x.slug}/` }));
   return [
-    ...["/", "/firsatlar/", "/etkinlikler/", "/startuplar/", "/ekip/", "/forum/", "/gizlilik/"].map((p) => ({ url: base + p })),
+    ...["/", "/firsatlar/", "/etkinlikler/", "/fikir-atolyesi/", "/startuplar/", "/ekip/", "/forum/", "/gizlilik/"].map((p) => ({ url: base + p })),
     ...list("/firsatlar/", o.data), ...list("/startuplar/", st.data), ...list("/ekip/", r.data), ...list("/forum/bolum/", f.data), ...list("/forum/konu/", t.data),
   ];
 }

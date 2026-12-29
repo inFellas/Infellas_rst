@@ -60,6 +60,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <ul className="space-y-2.5 font-medium text-white/80 [&_a:hover]:text-white [&_a:hover]:underline">
                 <li><Link href="/firsatlar/">{t("Fırsatlar", "Opportunities")}</Link></li>
                 <li><Link href="/etkinlikler/">{t("Etkinlikler", "Events")}</Link></li>
+                <li><Link href="/fikir-atolyesi/">{t("Fikir Atölyesi", "Idea Studio")}</Link></li>
                 <li><Link href="/startuplar/">{t("Startup'lar", "Startups")}</Link></li>
               </ul>
               <ul className="space-y-2.5 font-medium text-white/80 [&_a:hover]:text-white [&_a:hover]:underline">

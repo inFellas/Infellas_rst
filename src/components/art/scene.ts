@@ -18,7 +18,7 @@ class Bridge extends Curve<Vector3> {
   getPoint(t: number, v = new Vector3()) { return v.set(-0.5 + t, 0, 0.36 * Math.sin(Math.PI * t) ** 2); }
 }
 
-const COBALT = new Color("#233bd6"), GLOW = new Color("#19c3ba"), SAFFRON = new Color("#ffbf1f");
+const COBALT = new Color("#233bd6"), GLOW = new Color("#19c3ba"), AMBER = new Color("#ffad24");
 const PIPE = 0.165, HALF_PI = Math.PI / 2;
 
 /** The softboxes the glaze reflects. */
@@ -31,7 +31,13 @@ function studio(renderer: WebGLRenderer) {
   };
   box(9, 2.4, -6, 7, 6, 11); box(2, 9, 9, 2, 5, 5, "#fff2e6"); box(11, 1.2, 0, -9, 4, 3, "#dfe6ff");
   const gen = new PMREMGenerator(renderer);
-  const map = gen.fromScene(s, 0.012).texture;
+  const map = gen.fromScene(s, 0.012);
+  for (const mesh of s.children) {
+    if (mesh instanceof Mesh) {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  }
   gen.dispose();
   return map;
 }
@@ -68,7 +74,8 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
   scene.background = new Color("#1628a4");
-  scene.environment = studio(renderer);
+  const environment = studio(renderer);
+  scene.environment = environment.texture;
   scene.environmentIntensity = 0.62;
   const camera = new PerspectiveCamera(33.4, 1, 1, 40);
 
@@ -76,7 +83,7 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   const sun = new DirectionalLight("#ffffff", 2.6);
   sun.position.set(-6, 7, 11);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 8, bottom: -8, near: 2, far: 28 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5;
   scene.add(sun);
@@ -127,18 +134,17 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   const { body, head, headAt } = markPipes(u);
   const porcelain = new MeshPhysicalMaterial({ color: "#f1f3ff", roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03 });
   const bodyMesh = new Mesh(body, porcelain);
-  // The room is blue, which turns yellow to olive in the shade. A little light of its own keeps it saffron.
-  const headMesh = new Mesh(head, new MeshPhysicalMaterial({ color: SAFFRON, emissive: "#ffa000", emissiveIntensity: 0.28, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03 }));
+  const headMesh = new Mesh(head, new MeshPhysicalMaterial({ color: AMBER, emissive: "#c65300", emissiveIntensity: .38, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03 }));
   headMesh.position.copy(headAt);
   for (const m of [bodyMesh, headMesh]) { m.castShadow = m.receiveShadow = true; logo.add(m); }
   scene.add(logo);
 
   // Framing: the logo sits on the right of a wide screen and at the bottom of a tall one.
-  let sharp = 1.75;
+  let sharp = 1.5;
   const frame = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, sharp));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, sharp, Math.sqrt(2200000 / (w * h))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const tall = w / h < 1.05;
@@ -154,47 +160,116 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
 
   // Pointer
   const pointer = new Vector2(9, 9), ray = new Raycaster(), ground = new Plane(new Vector3(0, 0, 1), 0), at = new Vector3();
-  let inside = false, lastTile = -1, hop = 0;
+  const area = canvas.closest("section") ?? canvas;
+  const offset = new Vector2(), velocity = new Vector2(), pull = new Vector2(), center = new Vector2();
+  const home = new Vector3(), dotPlane = new Plane(new Vector3(0, 0, 1)), hit = new Vector3();
+  let inside = false, lastTile = -1, held: number | null = null;
+  const reset = () => {
+    held = null;
+    inside = false;
+    pull.set(0, 0);
+    area.style.removeProperty("cursor");
+  };
   const move = (e: PointerEvent) => {
+    if (!shown || document.hidden || !e.isPrimary) return;
     const r = canvas.getBoundingClientRect();
     inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-    if (!inside) return;
+    if (!inside && held === null) { reset(); return; }
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
     ray.setFromCamera(pointer, camera);
+    // Project onto the dot's resting plane, independent of the current spring offset.
+    home.copy(headAt).applyMatrix4(logo.matrixWorld);
+    dotPlane.constant = -home.z;
+    if (ray.ray.intersectPlane(dotPlane, hit)) {
+      logo.worldToLocal(hit).sub(headAt);
+      pull.set(hit.x, hit.y);
+      const distance = pull.length();
+      if (held !== null) {
+        pull.clampLength(0, .88);
+        pull.y = Math.max(-.17, pull.y - .09);
+        return;
+      }
+      if (distance < .58) area.style.cursor = "grab";
+      else area.style.removeProperty("cursor");
+      pull.multiplyScalar(.21 * Math.max(0, 1 - distance / 1.8));
+    }
     if (!ray.ray.intersectPlane(ground, at)) return;
     const i = Math.round(at.x + (nx - 1) / 2), j = Math.round(at.y + (ny - 1) / 2);
     const k = i >= 0 && i < nx && j >= 0 && j < ny ? j * nx + i : -1;
     if (k !== lastTile) { lastTile = k; turn(tiles[k]); }
   };
+  // Keep the ripple on the scene clock so pausing also freezes pending tiles.
+  const ripples = new Map<(typeof tiles)[number], { due: number; glow: number }>();
+  const ripple = (x: number, y: number, radius: number, power: number) => {
+    for (const tile of tiles) {
+      const distance = Math.hypot(tile.x - x, tile.y - y);
+      if (distance > radius) continue;
+      ripples.set(tile, { due: clock + distance * .115, glow: power * (1 - distance / (radius + 1)) });
+    }
+  };
   const press = (e: PointerEvent) => {
+    if (!e.isPrimary || e.button !== 0 || held !== null || !shown || (e.target instanceof Element && e.target.closest("button,a"))) return;
     move(e);
     if (!inside) return;
     ray.setFromCamera(pointer, camera);
-    if (ray.intersectObject(logo, true).length) { hop = 1; return; }
-    const near = tiles.filter((t) => Math.hypot(t.x - at.x, t.y - at.y) < 2.1);
-    near.forEach((t) => setTimeout(() => turn(t, 1 - Math.hypot(t.x - at.x, t.y - at.y) / 3), Math.hypot(t.x - at.x, t.y - at.y) * 110));
+    if (ray.intersectObject(headMesh).length) {
+      held = e.pointerId;
+      area.setPointerCapture(held);
+      area.style.cursor = "grabbing";
+      pull.set(0, -.13);
+    } else if (ray.intersectObject(bodyMesh).length) {
+      velocity.y = 9;
+      ripple(logo.position.x, logo.position.y, 4, 1);
+    } else ripple(at.x, at.y, 2.1, 1);
+  };
+
+  const release = (event: PointerEvent) => {
+    if (held !== event.pointerId) return;
+    reset();
+    if (event.type !== "pointerup") return;
+    velocity.set(-offset.x * 7, 9 - offset.y * 8);
+    ripple(home.x, home.y, 4.5, 1);
   };
 
   // Loop: runs only while the stage is on screen.
   let raf = 0, last = 0, clock = 0, idle = 0, shown = true, first = true;
+  let nextWave = 4;
   const lean = new Vector2();
   // A machine that cannot keep up gets fewer pixels first, and the still picture if that is not enough.
-  let frames = 0, spent = 0, stalls = 0;
+  // Warm up shaders, then require sustained slow frames before degrading quality.
+  let frames = 0, spent = 0, slowWindows = 0, stalls = 0;
   const paced = (ms: number) => {
-    if (ms > 160 && ++stalls > 2) return false;
-    if (++frames <= 3) return true;
-    spent += ms;
-    if (frames < 13) return true;
-    const mean = spent / 10;
-    frames = 3; spent = 0;
-    if (mean < 30) return true;
-    if (sharp > 1 && mean < 70) { sharp = 1; frame(); return true; }
-    return mean < 45;
+    // A software renderer can take seconds per frame. Avoid a long stall there.
+    stalls = ms > 200 ? stalls + 1 : 0;
+    if (stalls >= 4) return false;
+    if (++frames <= 8) return true;
+    spent += Math.min(ms, 150);
+    if (frames < 32) return true;
+    const mean = spent / 24;
+    frames = 8;
+    spent = 0;
+    if (mean < 36) { slowWindows = 0; return true; }
+    if (sharp > .75) {
+      sharp = Math.max(.75, Math.min(sharp, renderer.getPixelRatio()) * .75);
+      frame();
+      return true;
+    }
+    slowWindows = mean > 72 ? slowWindows + 1 : 0;
+    return slowWindows < 2;
   };
   const draw = (now: number) => {
     if (last && !paced(now - last)) { raf = 0; onSlow(); return; }
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now; clock += dt; idle -= dt;
+    if (clock >= nextWave) {
+      nextWave = clock + 12;
+      if (!ripples.size) ripple(logo.position.x, logo.position.y, 3.6, .65);
+    }
+    for (const [tile, pulse] of ripples) {
+      if (pulse.due > clock) continue;
+      turn(tile, pulse.glow);
+      ripples.delete(tile);
+    }
     if (idle < 0) { idle = 0.55; const v = tiles[Math.floor(Math.random() * tiles.length)]; turn(v, 0.35); }
     for (const t of tiles) {
       if (!t.moving) continue;
@@ -205,34 +280,48 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
       if (t.a === t.goal && t.glow === 0) { t.a = t.goal %= Math.PI * 2; t.moving = false; }
       place(t);
     }
-    hop = Math.max(0, hop - dt * 1.3);
-    lean.lerp(inside ? pointer : new Vector2(0, 0), 1 - Math.exp(-dt * 4));
+    // Small substeps keep the damped spring stable on slower screens.
+    const steps = Math.ceil(dt * 120);
+    for (let i = 0; i < steps; i++) {
+      const h = dt / steps;
+      velocity.addScaledVector(pull, 190 * h).addScaledVector(offset, -190 * h);
+      velocity.multiplyScalar(Math.exp(-(held === null ? 8 : 21) * h));
+      offset.addScaledVector(velocity, h);
+      if (offset.y < -.18) { offset.y = -.18; velocity.y = Math.abs(velocity.y) * .55; }
+    }
+    const stretch = Math.min(.1, velocity.length() * .012) + Math.min(0, offset.y) * .45;
+    headMesh.scale.set(1 - stretch * .5, 1 + stretch, 1 - stretch * .5);
+    lean.lerp(inside ? pointer : center, 1 - Math.exp(-dt * 4));
     logo.rotation.set(-lean.y * 0.2 + Math.sin(clock * 0.7) * 0.03, lean.x * 0.26 + Math.sin(clock * 0.5) * 0.04, Math.sin(clock * 0.4) * 0.015);
     logo.position.z = 0.78 + Math.sin(clock * 0.9) * 0.07;
-    headMesh.position.set(headAt.x + lean.x * 0.07, headAt.y + lean.y * 0.05 + Math.abs(Math.sin(hop * Math.PI * 2)) * hop * 0.75, headAt.z);
+    headMesh.position.set(headAt.x + offset.x, headAt.y + offset.y, headAt.z + offset.length() * .25);
     camera.position.x = lean.x * 0.35; camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);
     if (first) { first = false; onReady(); }
     raf = requestAnimationFrame(draw);
   };
-  const run = () => { cancelAnimationFrame(raf); raf = 0; if (shown && !document.hidden) { last = 0; frames = spent = stalls = 0; raf = requestAnimationFrame(draw); } };
+  const run = () => { cancelAnimationFrame(raf); raf = 0; if (shown && !document.hidden) { last = 0; frames = spent = slowWindows = stalls = 0; raf = requestAnimationFrame(draw); } };
   const seen = new IntersectionObserver(([e]) => { shown = e.isIntersecting; run(); });
   seen.observe(canvas);
   const sized = new ResizeObserver(frame);
   sized.observe(canvas);
   document.addEventListener("visibilitychange", run);
   addEventListener("pointermove", move, { passive: true });
-  // The words lie above the canvas, so the whole section listens.
-  const area = canvas.closest("section") ?? canvas;
+  const releaseEvents = ["pointerup", "pointercancel", "lostpointercapture"] as const;
+  for (const type of releaseEvents) area.addEventListener(type, release);
+  window.addEventListener("blur", reset);
   area.addEventListener("pointerdown", press as EventListener);
 
   return {
     destroy() {
+      reset();
+      for (const type of releaseEvents) area.removeEventListener(type, release);
+      window.removeEventListener("blur", reset);
       cancelAnimationFrame(raf); seen.disconnect(); sized.disconnect();
       document.removeEventListener("visibilitychange", run);
       removeEventListener("pointermove", move); area.removeEventListener("pointerdown", press as EventListener);
-      scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshStandardMaterial).dispose(); } });
-      scene.environment?.dispose(); renderer.dispose();
+      scene.traverse((o) => { if (o instanceof InstancedMesh) o.dispose(); if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshStandardMaterial).dispose(); } });
+      environment.dispose(); sun.shadow.dispose(); renderer.dispose();
     },
   };
 }

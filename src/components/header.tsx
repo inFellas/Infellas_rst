@@ -3,11 +3,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Bell, Menu, X } from "lucide-react";
-import { openNote, readAll, setLang } from "@/app/actions/account";
+import { openNote, readAll } from "@/app/actions/account";
 import { fmtAgo } from "@/lib/format";
 import { noteText, type Note } from "@/lib/notifications";
 import { browserDb } from "@/lib/supabase/client";
 import { useT } from "./i18n";
+import { changeLanguage } from "./language-wave";
+import { QuickSearch } from "./quick-search";
 import { Mark, Wordmark } from "./logo";
 
 function useMenu() {
@@ -64,17 +66,18 @@ export function Header({ viewer, notes, unread, avatar }: {
     <header className={`sticky top-0 z-30 border-b transition-colors duration-300 ${over ? "on-dark border-transparent text-white" : "border-line bg-white/90 text-ink backdrop-blur-md"}`}>
       <div className="wrap flex h-[4.25rem] items-center gap-4">
         <Link href="/" aria-label={t("Infellas ana sayfa", "Infellas home")} className="flex items-center gap-2.5">
-          <Mark className="h-8" /><Wordmark className="hidden h-[1.15rem] min-[380px]:block" />
+          <Mark className="h-8" /><Wordmark className="hidden h-[1.15rem] min-[440px]:block" />
         </Link>
-        <nav aria-label={t("Ana menü", "Main menu")} className="ml-5 hidden h-full gap-0.5 md:flex">
+        <nav aria-label={t("Ana menü", "Main menu")} className="ml-5 hidden h-full gap-0.5 lg:flex">
           {links.map(([href, label]) => (
             <Link key={href} href={href} aria-current={path.startsWith(href) ? "page" : undefined}
               className={`my-auto inline-flex h-10 items-center rounded-full px-4 font-semibold transition-colors ${over ? "text-white hover:bg-white/15" : "text-ink-2 hover:bg-wash hover:text-ink aria-[current=page]:bg-wash aria-[current=page]:text-ink"}`}>{label}</Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
+          <QuickSearch glass={glass} />
           <button type="button" className={`icon-btn text-[0.86rem] font-bold ${glass}`} lang={lang === "tr" ? "en" : "tr"}
-            onClick={() => start(async () => { await setLang(lang === "tr" ? "en" : "tr"); router.refresh(); })}>
+            onClick={e => void changeLanguage(lang === "tr" ? "en" : "tr", e.currentTarget)}>
             {lang === "tr" ? "EN" : "TR"}<span className="sr-only">, {lang === "tr" ? "Switch to English" : "Türkçeye geç"}</span>
           </button>
           {viewer ? (
@@ -130,7 +133,7 @@ export function Header({ viewer, notes, unread, avatar }: {
               <Link href={`/kayit/${back}`} className={`btn hidden sm:inline-flex ${over ? "btn-light" : "btn-primary"}`}>{t("Hesap aç", "Sign up")}</Link>
             </>
           )}
-          <div ref={navRef} className="md:hidden">
+          <div ref={navRef} className="lg:hidden">
             <button type="button" className={`icon-btn ${glass}`} aria-expanded={navOpen} aria-label={t("Menü", "Menu")} onClick={() => setNav(!navOpen)}>{navOpen ? <X size={22} /> : <Menu size={22} />}</button>
             {navOpen && (
               <nav aria-label={t("Ana menü", "Main menu")} className="absolute inset-x-0 top-full border-b border-line bg-white py-2 shadow-lg">

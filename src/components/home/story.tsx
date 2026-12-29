@@ -1,9 +1,11 @@
 "use client";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Icon3D, wallStyle } from "@/components/art/art";
 import type { Art } from "@/lib/art";
 
-export type Step = { title: string; body: string; art: Art; labels: string[] };
+export type Step = { href: string; action: string; title: string; body: string; art: Art; labels: string[] };
 
 const Panel = ({ step, on, before }: { step: Step; on: boolean; before?: boolean }) => (
   <div className="wall absolute inset-0 transition-[clip-path] duration-[900ms] ease-turn [background-size:54rem]!" aria-hidden="true"
@@ -18,24 +20,50 @@ export function Story({ title, steps }: { title: string; steps: Step[] }) {
   const [at, setAt] = useState(0);
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
-    const seen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) setAt(Number((e.target as HTMLElement).dataset.i)); }), { rootMargin: "-48% 0px -48% 0px" });
-    list.current?.querySelectorAll("li[data-i]").forEach((li) => seen.observe(li));
-    return () => seen.disconnect();
+    const items = Array.from(list.current?.querySelectorAll<HTMLElement>("li[data-i]") ?? []);
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const distances = items.map(item => {
+        const rect = item.getBoundingClientRect();
+        return Math.abs(rect.top + rect.height / 2 - window.innerHeight / 2);
+      });
+      if (distances.length) setAt(distances.indexOf(Math.min(...distances)));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const seen = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        schedule();
+        window.addEventListener("scroll", schedule, { passive: true });
+      } else window.removeEventListener("scroll", schedule);
+    });
+    if (list.current) seen.observe(list.current);
+    window.addEventListener("resize", schedule);
+    return () => {
+      seen.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, []);
   return (
-    <div className="grid gap-x-20 lg:grid-cols-[1fr_1.05fr]">
-      <div className="lg:sticky lg:top-24 lg:h-[calc(100svh-8rem)] lg:max-h-[46rem]">
+    <div className="story-steps grid gap-x-20 lg:grid-cols-[1fr_1.05fr]">
+      <div className="lg:sticky lg:top-24 lg:h-[calc(100svh-8rem)] lg:max-h-[46rem] [@media(max-height:600px)]:lg:static [@media(max-height:600px)]:lg:h-auto">
         <h2 className="display text-[clamp(1.9rem,4.4vw,3.5rem)] leading-[1.04]">{title}</h2>
-        <div className="relative mt-9 hidden h-[calc(100%-10.5rem)] min-h-[20rem] overflow-hidden rounded-3xl lg:block">{steps.map((s, i) => <Panel key={s.title} step={s} on={i === at} before={i < at} />)}</div>
+        <div aria-hidden="true" className="mt-5 hidden gap-2 lg:flex">
+          {steps.map((step, i) => <span key={step.href} className={`h-1.5 flex-1 rounded-full motion-safe:transition-colors ${i <= at ? "bg-accent" : "bg-line"}`} />)}
+        </div>
+        <div className="relative mt-6 hidden h-[calc(100%-10.5rem)] min-h-[20rem] overflow-hidden rounded-3xl lg:block">{steps.map((s, i) => <Panel key={s.title} step={s} on={i === at} before={i < at} />)}</div>
       </div>
       <ol ref={list} className="max-lg:mt-8 max-lg:space-y-14">
         {steps.map((s, i) => (
           <li key={s.title} data-i={i} className="flex flex-col justify-center lg:min-h-[62svh] lg:first:pt-[10svh]">
             <div className="relative mb-5 aspect-square overflow-hidden rounded-3xl lg:hidden"><Panel step={s} on /></div>
             <div>
-              <p className={`display text-[1.05rem] tracking-normal transition-colors duration-500 ${i === at ? "text-accent" : "text-accent lg:text-ink-3"}`}>{i + 1}</p>
+              <p className={`display text-[1.05rem] tracking-normal transition-colors duration-500 ${i === at ? "text-accent" : "text-accent lg:text-ink-3"}`}>{String(i + 1).padStart(2, "0")} / {String(steps.length).padStart(2, "0")}</p>
               <h3 className={`mt-1.5 text-[clamp(1.5rem,3vw,2.3rem)] leading-[1.08] font-[680] tracking-[-0.03em] transition-colors duration-500 [font-stretch:120%] ${i === at ? "" : "lg:text-ink-3"}`}>{s.title}</h3>
               <p className="mt-3.5 max-w-[46ch] text-[1.08rem] text-ink-2">{s.body}</p>
+              <Link href={s.href} prefetch={false} className="link mt-4 inline-flex min-h-11 items-center gap-2">{s.action}<ArrowUpRight size={16} /></Link>
             </div>
           </li>
         ))}

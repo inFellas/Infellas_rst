@@ -1,4 +1,5 @@
 "use client";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Cover } from "@/components/art/art";
@@ -11,20 +12,29 @@ export type DialItem = { slug: string; name: string; organization: string; days:
 const STOPS = [...Array.from({ length: 31 }, (_, i) => i), ...Array.from({ length: 12 }, (_, i) => 35 + i * 5)];
 
 /** Drag the dot along the days: the opportunities that close within that time light up. `all` holds the days left of every one of them, `items` the first few. */
-export function DeadlineDial({ items, all }: { items: DialItem[]; all: number[] }) {
+export function DeadlineDial({ items, all, truncated }: { items: DialItem[]; all: number[]; truncated: boolean }) {
   const { t } = useT();
   const first = Math.max(0, STOPS.findIndex((d) => d >= (items[Math.min(2, items.length - 1)]?.days ?? 7)));
   const [stop, setStop] = useState(first);
   const days = STOPS[stop];
   const count = all.filter((d) => d <= days).length;
+  const number = truncated && count === all.length ? count + "+" : String(count);
   const at = (stop / (STOPS.length - 1)) * 100;
   return (
     <div>
       <p aria-live="polite" className="display max-w-[22ch] text-[clamp(1.9rem,4.4vw,3.5rem)] leading-[1.04]">
-        {t("Önümüzdeki ", "In the next ")}<span className="text-accent">{t(`${days}\u00a0gün`, `${days}\u00a0${days === 1 ? "day" : "days"}`)}</span>{t(" içinde ", ", ")}
-        <span className="text-mercan">{t(`${count}\u00a0fırsat`, `${count}\u00a0${count === 1 ? "opportunity" : "opportunities"}`)}</span>{t(" kapanıyor", count === 1 ? " closes" : " close")}
+        {days === 0 ? t("Bugün ", "Today, ") : <>{t("Önümüzdeki ", "In the next ")}<span className="text-accent">{t(`${days} gün`, `${days} ${days === 1 ? "day" : "days"}`)}</span>{t(" içinde ", ", ")}</>}
+        <span className="text-mercan">{t(`${number} fırsat`, `${number} ${count === 1 ? "opportunity" : "opportunities"}`)}</span>{t(" kapanıyor", count === 1 ? " closes" : " close")}
       </p>
-      <div className="mt-8">
+      <div className="mt-6 flex flex-wrap gap-2">
+        {[0, 7, 30, 90].map(day => (
+          <button type="button" key={day} className={`btn btn-sm ${days === day ? "btn-on" : ""}`}
+            aria-pressed={days === day} onClick={() => setStop(STOPS.indexOf(day))}>
+            {day === 0 ? t("Bugün", "Today") : t(`${day} gün`, `${day} days`)}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4">
         <input type="range" min={0} max={STOPS.length - 1} value={stop} onChange={(e) => setStop(Number(e.target.value))} className="dial" style={{ "--at": `calc(${at}% + ${1.5 - at * 0.03}rem)` } as React.CSSProperties}
           aria-label={t("Kaç gün içinde kapananlar", "Closing within how many days")} aria-valuetext={t(`${days} gün`, `${days} days`)} />
         <div aria-hidden="true" className="mt-1 flex justify-between text-[0.88rem] font-semibold text-ink-3"><span>{t("Bugün", "Today")}</span><span>{t("90 gün", "90 days")}</span></div>
@@ -43,6 +53,12 @@ export function DeadlineDial({ items, all }: { items: DialItem[]; all: number[] 
           );
         })}
       </ul>
+      <div className="mt-9 flex flex-wrap gap-3">
+        {count > 0 && <Link className="btn btn-primary" prefetch={false} href={`/firsatlar/?sure=${days}`}>
+          {t("Seçili tarihleri gör", "See selected dates")}<ArrowRight size={17} aria-hidden="true" />
+        </Link>}
+        <Link className="btn" href="/firsatlar/">{t("Tüm fırsatlar", "All opportunities")}</Link>
+      </div>
     </div>
   );
 }
