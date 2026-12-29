@@ -186,15 +186,13 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     held = e.pointerId;
     area.setPointerCapture(held);
     area.style.cursor = "grabbing";
-    area.style.setProperty("user-select", "none");
-    area.style.setProperty("-webkit-user-select", "none");
   };
   const reset = () => {
     held = null;
     grab = null;
     inside = false;
     pull.set(0, 0);
-    for (const name of ["cursor", "user-select", "-webkit-user-select"]) area.style.removeProperty(name);
+    area.style.removeProperty("cursor");
   };
   const move = (e: PointerEvent) => {
     if (!shown || document.hidden || !e.isPrimary) return;
