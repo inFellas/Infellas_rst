@@ -1,8 +1,12 @@
-import { chromium } from "playwright-core";
+// The language button changes the page in place, with a wave only for those who allow motion.
 import assert from "node:assert/strict";
+import test, { after } from "node:test";
+import { BASE, launch } from "./setup.mjs";
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-try {
+const browser = await launch();
+after(() => browser.close());
+
+test("language wave", async () => {
   const page = await browser.newPage({ locale: "en-US", viewport: { width: 1366, height: 1024 } });
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -10,7 +14,7 @@ try {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "connection", {value:{saveData:true}});
   });
-  await page.goto("http://127.0.0.1:3000/");
+  await page.goto(BASE + "/");
   const control = page.locator("header button[lang]");
   await page.locator("#kesfet").waitFor();
   for (const lang of ["tr","en"]) {
@@ -26,5 +30,5 @@ try {
   await page.waitForFunction(() => document.documentElement.lang === "tr");
   assert.equal(await page.locator("html.language-wave").count(), 0);
   assert.deepEqual(errors, []);
-  console.log("Language wave and reduced motion OK");
-} finally { await browser.close(); }
+  await page.close();
+});

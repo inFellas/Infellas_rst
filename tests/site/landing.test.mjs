@@ -1,11 +1,12 @@
-// Start the local site first. Optional CHROMIUM_PATH points to the system test browser.
+// The start page: every choice in "What are you looking for?" leads to the right list, on every width.
 import assert from "node:assert/strict";
-import { chromium } from "playwright-core";
+import test, { after } from "node:test";
+import { BASE as baseURL, launch } from "./setup.mjs";
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const baseURL = "http://127.0.0.1:3000";
+const browser = await launch();
+after(() => browser.close());
 
-async function testLanding(locale) {
+for (const locale of ["tr-TR", "en-US"]) test(`start page, ${locale}`, async () => {
   const page = await browser.newPage({ baseURL, locale, reducedMotion:"reduce" });
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -45,8 +46,5 @@ async function testLanding(locale) {
   assert.equal(await page.locator(".discovery-object").evaluate(el=>getComputedStyle(el).animationName),"none");
   assert.equal(await page.locator("canvas").first().evaluate(el => getComputedStyle(el).opacity),"0");
   assert.deepEqual(errors,[]);
-  console.log(locale, "OK");
   await page.close();
-}
-
-try { await Promise.all(["tr-TR","en-US"].map(testLanding)); } finally { await browser.close(); }
+});

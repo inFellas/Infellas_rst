@@ -1,11 +1,13 @@
-import { chromium } from "playwright-core";
-import { readFile } from "node:fs/promises";
+// Idea Studio: the draft survives a reload, can be downloaded, rehearsed and deleted.
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test, { after } from "node:test";
+import { BASE as baseURL, launch } from "./setup.mjs";
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const baseURL = "http://127.0.0.1:3000";
+const browser = await launch();
+after(() => browser.close());
 
-async function check(locale, width) {
+for (const [locale, width] of [["tr-TR", 320], ["en-US", 1280]]) test(`idea studio, ${locale}, ${width} px`, async () => {
   const page = await browser.newPage({ baseURL, locale, viewport:{ width, height:820 }, reducedMotion:"reduce" });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -42,8 +44,5 @@ async function check(locale, width) {
   await main.locator("input:enabled").waitFor();
   assert.equal(await fields.first().inputValue(),"");
   assert.deepEqual(errors,[]);
-  console.log(locale,width,"OK");
   await page.close();
-}
-
-try { await check("tr-TR",320); await check("en-US",1280); } finally { await browser.close(); }
+});

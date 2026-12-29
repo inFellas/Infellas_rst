@@ -1,0 +1,48 @@
+name: Kontrol
+
+# Her gönderimde: tür denetimi, kod denetimi, derleme, veritabanı kuralları ve bütün akışlar gerçek tarayıcıda.
+# Her şey geçici bir yerel veritabanında çalışır; canlı siteye ve gizli anahtara gerek yoktur.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kontrol-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npx next typegen && npm run typecheck
+        env:
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: tur-denetimi-icin-gerekmez
+      - run: npm run lint
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Yerel veritabanı
+        run: |
+          npm run db:start
+          npx supabase status -o json | jq -r '"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=" + .PUBLISHABLE_KEY' >> "$GITHUB_ENV"
+      - run: npm test
+      - run: npm run build
+      - name: Siteyi dene
+        run: |
+          npx supabase db reset
+          npm start &
+          curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/giris/
+          npm run test:site
