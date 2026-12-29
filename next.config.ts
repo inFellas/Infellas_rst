@@ -1,42 +1,33 @@
 import type { NextConfig } from "next";
 
-const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const dev = process.env.NODE_ENV === "development";
 // These are written into the browser code while building. Without them the site opens, but nobody can sign in.
 const missing = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SITE_URL"].filter((k) => !process.env[k]);
 if (process.env.NODE_ENV === "production" && missing.length) {
-  throw new Error(`Derleme değişkeni eksik: ${missing.join(", ")}. Cloudflare'da Settings > Build > Build variables and secrets bölümüne ekle.`);
+  throw new Error(`Eksik ortam değişkeni: ${missing.join(", ")}. Sitenin derlendiği yerde (Vercel: Settings > Environment Variables) tanımla, sonra yeniden derle.`);
 }
-const csp = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${supabase}`,
-  "font-src 'self'",
-  `connect-src 'self' ${supabase} ${supabase.replace(/^http/, "ws")}${dev ? " ws:" : ""}`,
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "object-src 'none'",
-].join("; ");
 
 const config: NextConfig = {
   trailingSlash: true,
   poweredByHeader: false,
   agentRules: false,
-  // Titles and link previews are always in the head, because one visitor page is served to browsers and bots alike.
+  // Titles and link previews are always in the head, for every search engine and chat app.
   htmlLimitedBots: /.*/,
   experimental: { agentUpgrade: false },
   headers: async () => [
     {
       source: "/(.*)",
+      // The content security policy is in src/proxy.ts, because it changes with every page.
       headers: [
-        { key: "Content-Security-Policy", value: csp },
+        { key: "Strict-Transport-Security", value: "max-age=31536000" },
         { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "X-Frame-Options", value: "DENY" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
       ],
     },
+    // A new picture gets a new address (see ART in src/lib/art.ts), so an old copy can be kept for good.
+    { source: "/art/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
   ],
 };
 export default config;

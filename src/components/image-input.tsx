@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { imageUrl } from "@/lib/format";
-import { browserDb } from "@/lib/supabase/client";
+import { laterDb } from "@/lib/supabase/later";
 import { useT } from "./i18n";
 
 /** Redraws the picture at a sensible size. This also proves it is a real image and drops location data. */
@@ -14,13 +14,22 @@ export async function uploadImage(file: File, userId: string, max: number, squar
   const k = Math.min(1, max / Math.max(sw, sh));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(sw * k); canvas.height = Math.round(sh * k);
-  canvas.getContext("2d")!.drawImage(bmp, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/webp", 0.86));
+  const draw = canvas.getContext("2d")!;
+  draw.drawImage(bmp, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  const encode = (type: string) => new Promise<Blob | null>((ok) => canvas.toBlob(ok, type, 0.86));
+  let blob = await encode("image/webp");
+  // Safari cannot write WebP and hands back a PNG, which for a photo is over the storage limit.
+  if (blob && blob.type !== "image/webp" && blob.size > 600_000) {
+    draw.globalCompositeOperation = "destination-over";
+    draw.fillStyle = "#fff";
+    draw.fillRect(0, 0, canvas.width, canvas.height);
+    blob = await encode("image/jpeg");
+  }
   if (!blob) throw new Error("type");
-  const ext = blob.type === "image/webp" ? "webp" : "png";
-  const path = `${userId}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await browserDb().storage.from("images").upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
-  if (error) throw new Error("upload");
+  const path = `${userId}/${crypto.randomUUID()}.${blob.type.slice(6).replace("jpeg", "jpg")}`;
+  const { error } = await (await laterDb()).storage.from("images").upload(path, blob, { contentType: blob.type, cacheControl: "31536000" });
+  if (error) throw new Error(/row-level|unauthori[sz]ed|403/i.test(`${error.message} ${error.name}`) ? "full" : "upload");
   return path;
 }
 
@@ -30,6 +39,7 @@ export function useImageError() {
     const m = e instanceof Error ? e.message : "";
     if (m === "type") return t("Bu dosya açılamadı. JPEG, PNG veya WebP seç.", "This file could not be read. Choose a JPEG, PNG or WebP.");
     if (m === "size") return t("Dosya 10 MB'tan büyük. Daha küçük bir görsel seç.", "The file is over 10 MB. Choose a smaller image.");
+    if (m === "full") return t("Görsel yüklenemedi. Görsel alanın dolmuş veya oturumun kapanmış olabilir.", "The image could not be uploaded. Your image space may be full, or you may be signed out.");
     return t("Görsel yüklenemedi. Yeniden dene.", "The image could not be uploaded. Try again.");
   };
 }

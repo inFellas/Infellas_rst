@@ -133,7 +133,7 @@ async function CommunitySections() {
 
         {events.length > 0 && <section><Head title={t("Yaklaşan etkinlikler", "Upcoming events")} href="/etkinlikler/" more={t("Tüm etkinlikler", "All events")} /><ul className="cards">{events.map((e) => <EventCard key={e.id} e={e} />)}</ul></section>}
 
-        <section className="wall on-dark group -mb-6 grid items-center gap-8 rounded-[2rem] px-7 py-12 text-white [background-size:90rem]! sm:px-14 md:grid-cols-[1.4fr_1fr]" style={wallStyle("mercan", "son")}>
+        <section className="wall on-dark group -mb-6 grid items-center gap-8 rounded-[2rem] px-7 py-12 text-white [background-size:60rem]! sm:[background-size:90rem]! sm:px-14 md:grid-cols-[1.4fr_1fr]" style={wallStyle("mercan", "son")}>
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,#b92d13_30%,#b92d1300_85%)]" />
           <div>
             <h2 className="display text-[clamp(1.9rem,4.4vw,3.5rem)] leading-[1.02]">{t("Fikrin tek başına kalmasın", "Your idea should not stay alone")}</h2>

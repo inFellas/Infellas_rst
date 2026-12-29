@@ -77,7 +77,7 @@ export function QuickSearch({ glass }: { glass: string }) {
             value={query} onChange={e => setQuery(e.target.value)} />
           <p className="meta my-3">{term ? t("Hangi bölümde arayalım?", "Where should we search?") : t("Bir bölüm seç veya aramak istediğin kelimeyi yaz.", "Choose a section or enter a search term.")}</p>
           {routes.map(({ href, label, Icon }, index) => (
-            <Link key={href} href={href + suffix} prefetch={false} onClick={() => dialog.current?.close()}
+            <Link key={href} href={href + suffix} onClick={() => dialog.current?.close()}
               className="flex items-center gap-3 rounded-xl px-3 py-3 font-semibold hover:bg-wash focus-visible:bg-accent-wash">
               <Icon size={20} className="text-accent"/>{label}
               {index === 0 && <kbd className="ml-auto hidden rounded-md border border-line px-2 text-sm text-ink-2 sm:block">↵</kbd>}

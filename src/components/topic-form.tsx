@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { saveTopic } from "@/app/actions/forum";
 import { TOPIC_KINDS } from "@/lib/options";
 import { pick } from "@/lib/lang";
-import { browserDb } from "@/lib/supabase/client";
+import { laterDb } from "@/lib/supabase/later";
 import { Editor } from "./editor";
 import { ActionForm } from "./form";
 import { useT } from "./i18n";
@@ -21,7 +21,7 @@ export function TopicForm({ userId, groups, forumId, topic }: {
     if (topic) return;
     const timer = setTimeout(async () => {
       if (title.trim().length < 8) return setSimilar([]);
-      const { data } = await browserDb().rpc("search_topics", { q: title }).select("slug, title, solved").limit(4);
+      const { data } = await (await laterDb()).rpc("search_topics", { q: title }).select("slug, title, solved").limit(4);
       setSimilar(data ?? []);
     }, 450);
     return () => clearTimeout(timer);

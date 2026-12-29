@@ -20,7 +20,7 @@ import { getViewer, signInPath } from "@/lib/viewer";
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Query> };
 const load = cache(async (slug: string) =>
   (await (await db()).from("startups")
-    .select("*, owner:profiles!startups_owner_id_fkey(id, username, full_name, avatar_path), opportunity:opportunities(slug, name), roles(*), startup_members(user_id, role_title, hidden, person:profiles(username, full_name, avatar_path))")
+    .select("id, slug, owner_id, name, tagline, problem, solution, audience, field, stage, city, logo_path, cover_path, demo_url, created_at, owner:profiles!startups_owner_id_fkey(id, username, full_name, avatar_path), opportunity:opportunities(slug, name), roles(id, slug, title, kind, skills, work_mode, description, is_open, created_at), startup_members(user_id, role_title, hidden, person:profiles(username, full_name, avatar_path))")
     .eq("slug", slug).order("created_at", { referencedTable: "roles", ascending: false }).maybeSingle()).data);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

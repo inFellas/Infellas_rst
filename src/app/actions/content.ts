@@ -2,6 +2,7 @@
 import { done, fail, list, req, text, uuid } from "@/lib/action";
 import { fromLocalInput } from "@/lib/format";
 import { getT } from "@/lib/i18n";
+import { removeImages, tidyImages } from "@/lib/images";
 import type { ReportTarget } from "@/lib/options";
 import type { Result } from "@/lib/result";
 import { db } from "@/lib/supabase/server";
@@ -75,17 +76,16 @@ export async function saveStartup(id: string | null, fd: FormData): Promise<Resu
   const s = await db();
   const old = id ? (await s.from("startups").select("logo_path, cover_path").eq("id", id).maybeSingle()).data : null;
   const r = id ? await s.from("startups").update(row).eq("id", id).select("slug").maybeSingle() : await s.from("startups").insert(row).select("slug").single();
-  if (!r.error && old) {
-    const stale = [old.logo_path !== row.logo_path && old.logo_path, old.cover_path !== row.cover_path && old.cover_path].filter((x): x is string => !!x);
-    if (stale.length) await s.storage.from("images").remove(stale);
+  if (!r.error && r.data) {
+    if (old) await removeImages(s, [old.logo_path !== row.logo_path && old.logo_path, old.cover_path !== row.cover_path && old.cover_path]);
+    tidyImages(s);
   }
   return done(r, { to: `/startuplar/${r.data?.slug}/${id ? "" : "?yeni=1"}` });
 }
 export async function deleteStartup(id: string): Promise<Result> {
   const s = await db();
   const r = await s.from("startups").delete().eq("id", id).select("logo_path, cover_path");
-  const files = (r.data ?? []).flatMap((x) => [x.logo_path, x.cover_path]).filter((x): x is string => !!x);
-  if (files.length) await s.storage.from("images").remove(files);
+  await removeImages(s, (r.data ?? []).flatMap((x) => [x.logo_path, x.cover_path]));
   return done(r, { to: "/startuplar/" });
 }
 

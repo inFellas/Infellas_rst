@@ -3,7 +3,7 @@ import { ApplicationRow } from "@/components/application-row";
 import { Band } from "@/components/art/art";
 import { DaysLeft, OpportunityRow } from "@/components/rows";
 import { Empty, StartupLogo } from "@/components/ui";
-import { fmtDate, today } from "@/lib/format";
+import { dayOf, fmtDate, today } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { db } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/viewer";
@@ -30,7 +30,7 @@ export default async function Page() {
     ...dates.map((d) => ({ at: d.due_on!, title: d.title!, from: d.startup?.name ?? "", href: `/calisma-alani/${d.startup?.slug}/takvim/` })),
     ...all.flatMap((x) => (x.opportunity?.deadline && x.opportunity.deadline >= today() ? [{ at: x.opportunity.deadline, title: x.opportunity.name, from: due(x.opportunity.checked_on), href: `/firsatlar/${x.opportunity.slug}/` }] : [])),
     ...opportunities.flatMap((o) => (o.deadline && o.deadline >= today() ? [{ at: o.deadline, title: o.name, from: due(o.checked_on), href: `/firsatlar/${o.slug}/` }] : [])),
-    ...(events.data ?? []).flatMap((e) => (e.event ? [{ at: new Date(Date.parse(e.event.starts_at) + 3 * 36e5).toISOString().slice(0, 10), title: e.event.name, from: t("etkinlik", "event"), href: `/etkinlikler/${e.event.slug}/` }] : [])),
+    ...(events.data ?? []).flatMap((e) => (e.event ? [{ at: dayOf(e.event.starts_at), title: e.event.name, from: t("etkinlik", "event"), href: `/etkinlikler/${e.event.slug}/` }] : [])),
   ].filter((x, i, a) => a.findIndex((y) => y.href === x.href && y.title === x.title && y.at === x.at) === i).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 10);
 
   return (

@@ -1,7 +1,9 @@
-import NextLink from "next/link";
 import type { ComponentProps } from "react";
 
-/** Next.js would fetch every linked page in advance: about 30 requests per visit, each one counted by the free hosting plan. */
-export default function Link(props: ComponentProps<typeof NextLink>) {
-  return <NextLink prefetch={false} {...props} />;
+/**
+ * A plain anchor. `Navigation` in the layout turns clicks on every one of them into client-side
+ * navigation, so a list of a hundred links costs the server and the browser no more than its HTML.
+ */
+export default function Link(props: ComponentProps<"a"> & { href: string }) {
+  return <a {...props} />;
 }

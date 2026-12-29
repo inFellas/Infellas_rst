@@ -17,16 +17,17 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function Page() {
   const [{ t, lang }, s] = await Promise.all([getT(), db()]);
-  const count = (table: "topics" | "replies" | "profiles") => s.from(table).select("*", { count: "exact", head: true }).then((r) => r.count ?? 0);
-  const [forums, latest, top, topics, replies, members] = await Promise.all([
+  const [forums, latest, top, members] = await Promise.all([
     s.from("forums").select("id, parent_id, slug, name_tr, name_en, about_tr, about_en, topic_count, post_count, last:topics!forums_last_topic_id_fkey(slug, title, last_post_at, last_poster:profiles!topics_last_poster_id_fkey(username, full_name, avatar_path))").order("sort"),
     s.from("topics").select("slug, title, last_post_at").order("last_post_at", { ascending: false }).limit(6).then((r) => r.data ?? []),
     s.from("forum_stats").select("reputation, person:profiles(username, full_name, avatar_path)").gt("reputation", 0).order("reputation", { ascending: false }).limit(5).then((r) => r.data ?? []),
-    count("topics"), count("replies"), count("profiles"),
+    s.from("profiles").select("id", { count: "exact", head: true }).then((r) => r.count ?? 0),
   ]);
   const n = (v: number) => fmtNumber(v, lang);
   const name = (f: { name_tr: string; name_en: string }) => (lang === "tr" ? f.name_tr : f.name_en);
   const boards = forums.data ?? [];
+  // Each board keeps its own totals, so nothing has to be counted here.
+  const topics = boards.reduce((sum, f) => sum + f.topic_count, 0), replies = boards.reduce((sum, f) => sum + f.post_count, 0) - topics;
 
   return (
     <>
@@ -38,7 +39,7 @@ export default async function Page() {
           {boards.filter((f) => !f.parent_id).map((section) => (
             <section key={section.id} aria-labelledby={section.slug}>
               <div className="group relative mb-3 flex items-center gap-4">
-                <Cover art={forumArt(section.slug)} seed={section.slug} iconClass="inset-0 m-auto h-[104%]" className="size-[4.5rem] shrink-0 rounded-2xl" />
+                <Cover art={forumArt(section.slug)} seed={section.slug} iconClass="inset-0 m-auto h-[104%]" className="size-[4.5rem] shrink-0 rounded-2xl" small />
                 <h2 id={section.slug} className="text-[1.45rem]"><Link className="after:absolute after:inset-0 group-hover:text-accent" href={`/forum/bolum/${section.slug}/`}>{name(section)}</Link></h2>
               </div>
               <ul className="rows">

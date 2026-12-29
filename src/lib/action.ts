@@ -26,6 +26,8 @@ export async function fail(error: DbError | "missing" | "link" | "signin"): Prom
   if (error === "signin") return { error: t("Oturumun kapanmış. Yeniden giriş yap.", "You are signed out. Sign in again.") };
   const m = error?.message ?? "";
   if (m.includes("rate_limit")) return { error: t("Bu saat için sınıra ulaştın. Bir süre sonra yeniden dene.", "You reached this hour's limit. Try again later.") };
+  if (m.includes("daily_limit")) return { error: t("Bunu bugün çok kez yaptın. Yarın yeniden dene.", "You did this too many times today. Try again tomorrow.") };
+  if (m.includes("reserved_name")) return { error: t("Bu ad siteye ayrılmış. Başka bir ad seç.", "This name is reserved for the site. Choose another.") };
   if (m.includes("new_member_links")) return { error: t("Yeni üyeler bir iletiye en fazla 2 bağlantı ekleyebilir.", "New members can add at most 2 links to a post.") };
   if (m.includes("new_member_limit")) return { error: t("Yeni üyeler için günlük ileti sınırına ulaştın. Yarın devam edebilirsin.", "You reached the daily post limit for new members. You can continue tomorrow.") };
   if (m.includes("startup_limit")) return { error: t("En fazla 10 startup ekleyebilirsin. Yenisi için birini sil.", "You can add at most 10 startups. Delete one to add another.") };

@@ -1,5 +1,5 @@
 import Link from "@/components/link";
-import { daysUntil, fmtDate, fmtDateTime, fmtNumber } from "@/lib/format";
+import { daysUntil, fmt, fmtDate, fmtDateTime, fmtNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
 import { ArrowUpRight, Laptop, MapPin, Users } from "lucide-react";
@@ -192,14 +192,13 @@ export async function RoleCard({ r }: { r: RoleItem }) {
 export type EventItem = { slug: string; name: string; starts_at: string; online: boolean; place: string | null; attendee_count: number };
 export async function EventCard({ e }: { e: EventItem }) {
   const { lang, t } = await getT();
-  const at = new Date(e.starts_at), part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang === "tr" ? "tr-TR" : "en-GB", { timeZone: "Europe/Istanbul", ...o }).format(at);
   return (
     <li className="group relative">
       <Cover art={{ wall: wallOf(e.slug), icon: "calendar-days" }} seed={e.slug} name={e.slug} className="aspect-[16/10] rounded-2xl" iconClass="right-[1%] bottom-[2%] h-[98%]">
         {SHADE}
         <p className="absolute bottom-4 left-5 flex items-end gap-2 text-white">
-          <span className="display text-[3.4rem] leading-[0.8]">{part({ day: "numeric" })}</span>
-          <span className="pb-0.5 leading-[1.1] font-semibold">{part({ month: "long" })}<br />{part({ weekday: "long" })}</span>
+          <span className="display text-[3.4rem] leading-[0.8]">{fmt(e.starts_at, lang, "date")}</span>
+          <span className="pb-0.5 leading-[1.1] font-semibold">{fmt(e.starts_at, lang, "month")}<br />{fmt(e.starts_at, lang, "weekday")}</span>
         </p>
       </Cover>
       <h3 className="mt-4 text-[1.2rem]"><Link href={`/etkinlikler/${e.slug}/`} className="transition-colors after:absolute after:inset-0 after:rounded-2xl group-hover:text-accent">{e.name}</Link></h3>
