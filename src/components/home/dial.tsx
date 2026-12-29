@@ -54,7 +54,7 @@ export function DeadlineDial({ items, all, truncated }: { items: DialItem[]; all
         })}
       </ul>
       <div className="mt-9 flex flex-wrap gap-3">
-        {count > 0 && <Link className="btn btn-primary" prefetch={false} href={`/firsatlar/?sure=${days}`}>
+        {count > 0 && <Link className="btn btn-primary" href={`/firsatlar/?sure=${days}`}>
           {t("Seçili tarihleri gör", "See selected dates")}<ArrowRight size={17} aria-hidden="true" />
         </Link>}
         <Link className="btn" href="/firsatlar/">{t("Tüm fırsatlar", "All opportunities")}</Link>

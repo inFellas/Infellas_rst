@@ -101,7 +101,7 @@ export function IdeaStudio() {
           </div>
           <p role="status" className="mt-2 text-sm text-ink-2">{message}</p>
           {count === 5 && !memoryOnly && <div className="rise mt-6">
-            <Link href="/startuplar/yeni/" className="btn btn-primary" prefetch={false}>{t("Startup formuna git", "Open startup form")}<ArrowRight size={17}/></Link>
+            <Link href="/startuplar/yeni/" className="btn btn-primary">{t("Startup formuna git", "Open startup form")}<ArrowRight size={17}/></Link>
             <p className="hint">{t("Giriş yaptıktan sonra taslağı forma aktarabilir ve yayımlamadan önce düzenleyebilirsin.", "After signing in, import the draft and edit it before publishing.")}</p>
           </div>}
         </div>

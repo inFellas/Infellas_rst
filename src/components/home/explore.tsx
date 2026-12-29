@@ -96,7 +96,7 @@ export function Explore() {
               ))}
             </div>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link className="btn btn-primary group" prefetch={false} href={href}>{pick(goal.action, lang)}<ArrowUpRight size={18} className="motion-safe:transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></Link>
+              <Link className="btn btn-primary group" href={href}>{pick(goal.action, lang)}<ArrowUpRight size={18} className="motion-safe:transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></Link>
               {Object.values(values).some(Boolean) && <button className="btn-text inline-flex items-center gap-1.5" onClick={() => setPreferences({ ...preferences, [index]: {} })}><RotateCcw size={15}/>{t("Sıfırla", "Reset")}</button>}
             </div>
           </div>

@@ -1,7 +1,13 @@
 import type { FIELDS, OPPORTUNITY_KINDS } from "./options";
 
+/**
+ * Where the drawn pictures live. Browsers keep them for a year without asking again, so a changed
+ * picture needs a new folder here and in globals.css.
+ */
+export const ART = "/art/v2";
+
 /** Shown when a page is shared and has no picture of its own. */
-export const SHARE_IMAGE = "/art/og.jpg";
+export const SHARE_IMAGE = `${ART}/og.jpg`;
 
 /** Rendered pipe walls in public/art, and the flat colour each one fades into. */
 export const WALLS = { cobalt: "#1628a4", navy: "#0a1140", turq: "#0a7a77", mercan: "#b92d13" } as const;

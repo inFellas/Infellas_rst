@@ -1,6 +1,9 @@
 "use client";
-import type { Stage } from "./scene";
 import { useEffect, useRef, useState } from "react";
+import { ART } from "@/lib/art";
+import type { Stage } from "./scene";
+
+const TALL = "(max-aspect-ratio: 21/20)";
 
 // A browser that blocks storage throws on access: the stage is then tried on every visit.
 const still = {
@@ -50,11 +53,13 @@ export function HeroStage() {
     };
     element?.addEventListener("webglcontextlost", lost);
     element?.addEventListener("webglcontextrestored", update);
-    const timer = setTimeout(update, 60);
+    // The picture is already there, so the stage waits until the page has nothing better to do.
+    const idle = "requestIdleCallback" in window;
+    const timer = idle ? requestIdleCallback(update, { timeout: 1200 }) : setTimeout(update, 200);
     reduced.addEventListener("change", update);
     return () => {
       gone = true;
-      clearTimeout(timer);
+      if (idle) cancelIdleCallback(timer as number); else clearTimeout(timer);
       reduced.removeEventListener("change", update);
       element?.removeEventListener("webglcontextlost", lost);
       element?.removeEventListener("webglcontextrestored", update);
@@ -64,8 +69,10 @@ export function HeroStage() {
   return (
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-deep">
         <picture>
-          <source media="(max-aspect-ratio: 21/20)" srcSet="/art/hero-tall.webp" />
-          <img src="/art/hero.webp" alt="" fetchPriority="high" className={`absolute inset-0 size-full object-cover ${live ? "" : "stage-poster"}`} />
+          <source media={TALL} type="image/avif" srcSet={`${ART}/hero-tall-800.avif 800w, ${ART}/hero-tall-1600.avif 1600w`} sizes="max(100vw, 62vh)" />
+          <source media={TALL} type="image/webp" srcSet={`${ART}/hero-tall.webp`} />
+          <source type="image/avif" srcSet={[1920, 2880, 3840].map((w) => `${ART}/hero-${w}.avif ${w}w`).join(", ")} sizes="max(100vw, 192vh)" />
+          <img src={`${ART}/hero.webp`} alt="" fetchPriority="high" className={`absolute inset-0 size-full object-cover ${live ? "" : "stage-poster"}`} />
         </picture>
         <canvas ref={canvas} className={`absolute inset-0 size-full ${live ? "opacity-100 motion-safe:transition-opacity motion-safe:duration-200" : "opacity-0"}`} />
       </div>

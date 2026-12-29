@@ -85,7 +85,7 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 8, bottom: -8, near: 2, far: 28 });
-  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; sun.shadow.radius = 5;
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 5;
   scene.add(sun);
 
   const floor = new Mesh(new PlaneGeometry(60, 40), new MeshStandardMaterial({ color: "#1628a4", roughness: 0.75 }));
@@ -140,11 +140,13 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   scene.add(logo);
 
   // Framing: the logo sits on the right of a wide screen and at the bottom of a tall one.
-  let sharp = 1.5;
+  // Drawn at the screen's own sharpness while the machine keeps up; see `paced`.
+  const FINE = 4_200_000, PLAIN = 2_200_000;
+  let sharp = 2, pixels = FINE;
   const frame = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, sharp, Math.sqrt(2200000 / (w * h))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, sharp, Math.sqrt(pixels / (w * h))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const tall = w / h < 1.05;
@@ -164,22 +166,19 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   const offset = new Vector2(), velocity = new Vector2(), pull = new Vector2(), center = new Vector2();
   const home = new Vector3(), dotPlane = new Plane(new Vector3(0, 0, 1)), hit = new Vector3();
   let inside = false, lastTile = -1, held: number | null = null;
-  // The logo can be taken and turned all the way round in any direction. Let go, it springs back to face the front.
-  // `spin` is how far it is turned from its resting pose and `whirl` how fast, around the screen's axes.
-  const spin = new Quaternion(), whirl = new Vector3(), step = new Quaternion(), axis = new Vector3(), pace = new Vector3();
-  const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), local = new Ray(), inverse = new Matrix4();
+  // The logo can be taken and turned a little in any direction, the way something solid gives in the hand:
+  // easily at first, then less and less. Let go, it springs back to face the front.
+  // `turned` is how far it is from its resting pose around the screen's X and Y axes, `whirl` how fast it moves.
+  const LIMIT = (35 * Math.PI) / 180;
+  const turned = new Vector2(), whirl = new Vector2(), drag = new Vector2(), before = new Vector2();
+  const spin = new Quaternion(), axis = new Vector3(), local = new Ray(), inverse = new Matrix4();
+  /** How far the logo gives for a pull of this size. It nears the limit and never reaches it. */
+  const give = (pulled: Vector2, to: Vector2) => to.copy(pulled).setLength(LIMIT * Math.tanh(pulled.length() / LIMIT));
   let grab: { x: number; y: number; time: number; since: number; touch: boolean; body: boolean; turning: boolean } | null = null;
   let landing = false, lift = 0;
   body.computeBoundingBox();
   const bounds = body.boundingBox!;
   const half = { x: Math.max(-bounds.min.x, bounds.max.x), y: Math.max(-bounds.min.y, headAt.y + 44.5 * u), z: bounds.max.z };
-  /** The turn away from the resting pose, the short way round: its size is returned and its axis kept in `axis`. */
-  const away = () => {
-    const side = spin.w < 0 ? -1 : 1, sin = Math.hypot(spin.x, spin.y, spin.z);
-    axis.set(spin.x, spin.y, spin.z).multiplyScalar(sin > 1e-6 ? side / sin : 0);
-    return 2 * Math.atan2(sin, Math.abs(spin.w));
-  };
-  const twist = (around: Vector3, angle: number) => spin.premultiply(step.setFromAxisAngle(around, angle)).normalize();
   // The gaps between the letters count as the logo too: a finger should not have to hit the pipe.
   const overLogo = () => local.copy(ray.ray).applyMatrix4(inverse.copy(logo.matrixWorld).invert()).intersectsBox(bounds);
   const hold = (e: PointerEvent) => {
@@ -206,11 +205,11 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
       // A finger starts turning in `swipe`, once it is clear that the page is not being scrolled.
       if (!grab.turning && !grab.touch && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > 4) grab.turning = landing = true;
       if (!grab.turning) return;
-      // One full turn fits in a single drag, also across a phone.
-      const k = (2 * Math.PI) / Math.min(520, Math.max(280, r.width * 0.36));
-      const dx = (e.clientX - grab.x) * k, dy = (e.clientY - grab.y) * k, dt = Math.max(0.008, (e.timeStamp - grab.time) / 1000);
-      twist(Y, dx); twist(X, dy);
-      whirl.lerp(pace.set(dy / dt, dx / dt, 0), 0.5).clampLength(0, 14);
+      const k = (1.6 * LIMIT) / Math.min(420, Math.max(240, r.width * 0.3)), dt = Math.max(0.008, (e.timeStamp - grab.time) / 1000);
+      before.copy(turned);
+      drag.x += (e.clientY - grab.y) * k; drag.y += (e.clientX - grab.x) * k;
+      give(drag, turned);
+      whirl.lerp(before.sub(turned).divideScalar(-dt), 0.5);
       Object.assign(grab, { x: e.clientX, y: e.clientY, time: e.timeStamp });
       return;
     }
@@ -228,7 +227,7 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
       }
       if (distance < .58 || (inside && overLogo())) area.style.cursor = "grab";
       else area.style.removeProperty("cursor");
-      pull.multiplyScalar(away() < .3 ? .21 * Math.max(0, 1 - distance / 1.8) : 0);
+      pull.multiplyScalar(turned.length() < .3 ? .21 * Math.max(0, 1 - distance / 1.8) : 0);
     }
     if (!ray.ray.intersectPlane(ground, at)) return;
     const i = Math.round(at.x + (nx - 1) / 2), j = Math.round(at.y + (ny - 1) / 2);
@@ -250,7 +249,7 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     if (!inside) return;
     ray.setFromCamera(pointer, camera);
     const onDot = ray.intersectObject(headMesh).length > 0;
-    if (onDot && away() < .3) {
+    if (onDot && turned.length() < .3) {
       hold(e);
       pull.set(0, -.13);
       return;
@@ -259,7 +258,10 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     if (!onBody && !overLogo()) { ripple(at.x, at.y, 2.1, 1); return; }
     hold(e);
     pull.set(0, 0);
-    whirl.set(0, 0, 0);
+    whirl.set(0, 0);
+    // Caught on its way back, it carries on from where it is.
+    const share = Math.min(.98, turned.length() / LIMIT);
+    drag.copy(turned).setLength(LIMIT * Math.atanh(share));
     grab = { x: e.clientX, y: e.clientY, time: e.timeStamp, since: e.timeStamp, touch: e.pointerType === "touch", body: onBody, turning: false };
   };
   // On a touch screen a quick swipe up or down still scrolls the page. A sideways swipe turns the logo,
@@ -280,14 +282,14 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
 
   const release = (event: PointerEvent) => {
     if (held !== event.pointerId) return;
-    const turned = grab;
-    // Held still before letting go, it does not fly on.
-    if (turned && event.timeStamp - turned.time > 90) whirl.set(0, 0, 0);
+    const taken = grab;
+    // Held still before letting go, it does not swing on.
+    if (taken && event.timeStamp - taken.time > 90) whirl.set(0, 0);
     reset();
-    if (event.type !== "pointerup" || turned?.turning) return;
-    if (turned) {
+    if (event.type !== "pointerup" || taken?.turning) return;
+    if (taken) {
       // A tap keeps its bounce and its ripple.
-      if (turned.body) { velocity.y = 9; ripple(logo.position.x, logo.position.y, 4, 1); }
+      if (taken.body) { velocity.y = 9; ripple(logo.position.x, logo.position.y, 4, 1); }
       else ripple(at.x, at.y, 2.1, 1);
       return;
     }
@@ -312,7 +314,12 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     const mean = spent / 24;
     frames = 8;
     spent = 0;
-    if (mean < 36) { slowWindows = 0; return true; }
+    if (mean < (pixels === FINE ? 21 : 36)) { slowWindows = 0; return true; }
+    if (pixels === FINE) {
+      pixels = PLAIN; sharp = 1.5;
+      frame();
+      return true;
+    }
     if (sharp > .75) {
       sharp = Math.max(.75, Math.min(sharp, renderer.getPixelRatio()) * .75);
       frame();
@@ -353,13 +360,12 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
       offset.addScaledVector(velocity, h);
       if (offset.y < -.18) { offset.y = -.18; velocity.y = Math.abs(velocity.y) * .55; }
       if (grab) continue;
-      const angle = away();
-      whirl.addScaledVector(axis, -26 * angle * h);
-      whirl.multiplyScalar(Math.exp(-6 * h));
-      const speed = whirl.length();
-      if (speed > 1e-4) twist(axis.copy(whirl).divideScalar(speed), speed * h);
+      whirl.addScaledVector(turned, -26 * h).multiplyScalar(Math.exp(-6 * h));
+      turned.addScaledVector(whirl, h).clampLength(0, LIMIT);
     }
-    if (landing && !grab && away() < .2) { landing = false; ripple(logo.position.x, logo.position.y, 3.8, .8); }
+    const angle = turned.length();
+    spin.setFromAxisAngle(angle ? axis.set(turned.x / angle, turned.y / angle, 0) : axis.set(1, 0, 0), angle);
+    if (landing && !grab && angle < .08) { landing = false; ripple(logo.position.x, logo.position.y, 3.8, .8); }
     const stretch = Math.min(.1, velocity.length() * .012) + Math.min(0, offset.y) * .45;
     headMesh.scale.set(1 - stretch * .5, 1 + stretch, 1 - stretch * .5);
     lean.lerp(inside && !grab ? pointer : center, 1 - Math.exp(-dt * 4));

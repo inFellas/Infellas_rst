@@ -1,27 +1,31 @@
 import { ViewTransition } from "react";
-import { hash, WALLS, type Art, type Wall as WallName } from "@/lib/art";
+import { ART, hash, WALLS, type Art, type Wall as WallName } from "@/lib/art";
 import { imageUrl } from "@/lib/format";
 import { Tilt } from "./tilt";
 
 export const wallStyle = (wall: WallName, seed: string) => {
   const h = hash(seed);
-  return { backgroundColor: WALLS[wall], backgroundImage: `url(/art/wall-${wall}.webp)`, backgroundPosition: `${h % 101}% ${(h >>> 8) % 101}%` };
+  return { backgroundColor: WALLS[wall], backgroundImage: `var(--wall-${wall})`, backgroundPosition: `${h % 101}% ${(h >>> 8) % 101}%` };
 };
 
-export const Icon3D = ({ name, className = "", eager }: { name: string; className?: string; eager?: boolean }) => (
-  <img src={`/art/i/${name}.webp`} alt="" width={420} height={420} loading={eager ? "eager" : "lazy"} decoding="async" className={`wall-object select-none ${className}`} />
+/** One of the rendered objects in public/art. `sizes` says how wide it is shown, so that a small one stays a small file. */
+export const Icon3D = ({ name, className = "", eager, sizes = "22rem" }: { name: string; className?: string; eager?: boolean; sizes?: string }) => (
+  <picture className="contents">
+    <source className="hidden" type="image/avif" srcSet={`${ART}/i/${name}-s.avif 300w, ${ART}/i/${name}-l.avif 840w`} sizes={sizes} />
+    <img src={`${ART}/i/${name}.webp`} alt="" width={420} height={420} loading={eager ? "eager" : "lazy"} decoding="async" className={`wall-object select-none ${className}`} />
+  </picture>
 );
 
 /** Quiets the wall so that what stands on it reads first. */
 const Veil = ({ wall }: { wall: WallName }) => <div aria-hidden="true" className="absolute inset-0" style={{ background: `radial-gradient(circle at 60% 45%, ${WALLS[wall]}a6, ${WALLS[wall]}4d)` }} />;
 
 /** The picture of a card: the member's own image, or a wall crop that belongs to this item alone. With `name` it travels to the detail page. */
-export function Cover({ art, seed, image, name, className = "", iconClass = "right-[4%] bottom-[-6%] h-[108%]", eager, children }: {
-  art: Art; seed: string; image?: string | null; name?: string; className?: string; iconClass?: string; eager?: boolean; children?: React.ReactNode;
+export function Cover({ art, seed, image, name, className = "", iconClass = "right-[4%] bottom-[-6%] h-[108%]", eager, small, children }: {
+  art: Art; seed: string; image?: string | null; name?: string; className?: string; iconClass?: string; eager?: boolean; small?: boolean; children?: React.ReactNode;
 }) {
   const picture = (
     <div className={`wall on-dark ${className}`} style={image ? undefined : wallStyle(art.wall, seed)}>
-      {image ? <img src={imageUrl(image)} alt="" loading={eager ? "eager" : "lazy"} className="absolute inset-0 size-full object-cover" /> : <><Veil wall={art.wall} /><Icon3D name={art.icon} eager={eager} className={`absolute w-auto max-w-none ${iconClass}`} /></>}
+      {image ? <img src={imageUrl(image)} alt="" loading={eager ? "eager" : "lazy"} className="absolute inset-0 size-full object-cover" /> : <><Veil wall={art.wall} /><Icon3D name={art.icon} eager={eager} sizes={small ? "5rem" : "23rem"} className={`absolute w-auto max-w-none ${iconClass}`} /></>}
       {children}
     </div>
   );
@@ -34,7 +38,7 @@ export function Band({ art, title, about, action, above, children, name, image, 
 }) {
   const ground = WALLS[art.wall];
   const section = (
-    <section className="wall on-dark text-white [background-size:110rem]!" style={image ? { backgroundColor: ground } : wallStyle(art.wall, String(seed))}>
+    <section className="wall on-dark text-white [background-size:80rem]! sm:[background-size:110rem]!" style={image ? { backgroundColor: ground } : wallStyle(art.wall, String(seed))}>
       {image && <img src={imageUrl(image)} alt="" className="absolute inset-0 size-full object-cover" />}
       {/* The text always stands on the plain colour: below the picture on a phone, beside it on a wide screen. */}
       <div aria-hidden="true" className="absolute inset-0 sm:hidden" style={{ background: compact || !art.icon && !image ? `linear-gradient(90deg, ${ground} 30%, ${ground}66)` : `linear-gradient(180deg, ${ground}00 1rem, ${ground}f2 8.5rem)` }} />
@@ -60,7 +64,7 @@ export function Desk({ art, title, about, action, children, seed = title }: { ar
     <div className="wrap grid gap-x-16 pt-8 lg:grid-cols-[minmax(0,1fr)_26rem] lg:pt-10">
       <div className="min-w-0">
         <div className="mb-9 flex items-center gap-5">
-          <Cover art={art} seed={seed} eager iconClass="inset-0 m-auto h-[104%]" className="size-20 shrink-0 rounded-2xl lg:hidden" />
+          <Cover art={art} seed={seed} eager iconClass="inset-0 m-auto h-[104%]" className="size-20 shrink-0 rounded-2xl lg:hidden" small />
           <div className="min-w-0 flex-1"><h1 className="text-[clamp(1.9rem,4vw,3rem)]">{title}</h1>{about && <p className="mt-2.5 max-w-[56ch] text-[1.03rem] text-ink-2">{about}</p>}</div>
         </div>
         {action && <div className="-mt-3 mb-8 flex flex-wrap gap-2.5">{action}</div>}

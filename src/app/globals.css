@@ -21,8 +21,32 @@
   --color-ok-wash: #dff5ee;
   --color-warn: #7a5000;
   --color-warn-wash: #fdf0d3;
-  --font-sans: var(--font-mona), system-ui, sans-serif;
+  --font-sans: var(--font-rare), var(--font-main), system-ui, sans-serif;
   --ease-turn: cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+
+/* The pipe walls, as sharp as the screen can show. A phone needs fewer pixels than a wide screen of the same density. */
+:root {
+  --wall-cobalt: url("/art/v2/wall-cobalt.webp");
+  --wall-navy: url("/art/v2/wall-navy.webp");
+  --wall-turq: url("/art/v2/wall-turq.webp");
+  --wall-mercan: url("/art/v2/wall-mercan.webp");
+}
+@supports (background-image: image-set(url("a.avif") type("image/avif") 1x)) {
+  :root {
+    --wall-cobalt: image-set(url("/art/v2/wall-cobalt-1600.avif") type("image/avif") 1x, url("/art/v2/wall-cobalt-3200.avif") type("image/avif") 2x);
+    --wall-navy: image-set(url("/art/v2/wall-navy-1600.avif") type("image/avif") 1x, url("/art/v2/wall-navy-3200.avif") type("image/avif") 2x);
+    --wall-turq: image-set(url("/art/v2/wall-turq-1600.avif") type("image/avif") 1x, url("/art/v2/wall-turq-3200.avif") type("image/avif") 2x);
+    --wall-mercan: image-set(url("/art/v2/wall-mercan-1600.avif") type("image/avif") 1x, url("/art/v2/wall-mercan-3200.avif") type("image/avif") 2x);
+  }
+  @media (max-width: 40rem) {
+    :root {
+      --wall-cobalt: url("/art/v2/wall-cobalt-2400.avif");
+      --wall-navy: url("/art/v2/wall-navy-2400.avif");
+      --wall-turq: url("/art/v2/wall-turq-2400.avif");
+      --wall-mercan: url("/art/v2/wall-mercan-2400.avif");
+    }
+  }
 }
 
 @layer base {
