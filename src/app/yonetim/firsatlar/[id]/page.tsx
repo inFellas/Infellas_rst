@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { OpportunityForm } from "@/components/opportunity-form";
 import { uuid } from "@/lib/action";

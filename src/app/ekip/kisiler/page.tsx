@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { CityList } from "@/components/fields";
 import { FilterForm } from "@/components/form";
 import { TeamTabs } from "@/components/team-tabs";

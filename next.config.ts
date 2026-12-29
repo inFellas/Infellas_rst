@@ -19,6 +19,8 @@ const config: NextConfig = {
   trailingSlash: true,
   poweredByHeader: false,
   agentRules: false,
+  // Titles and link previews are always in the head, because one visitor page is served to browsers and bots alike.
+  htmlLimitedBots: /.*/,
   experimental: { agentUpgrade: false },
   headers: async () => [
     {

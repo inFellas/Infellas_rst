@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { StatusTag } from "@/components/application-row";
 import { Empty, LoadError, Pager, pageOf, type Query } from "@/components/ui";
 import { fmtDate } from "@/lib/format";

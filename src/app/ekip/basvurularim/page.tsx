@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { ApplicationRow } from "@/components/application-row";
 import { TeamTabs } from "@/components/team-tabs";
 import { Empty, LoadError, Pager, pageOf, type Query } from "@/components/ui";

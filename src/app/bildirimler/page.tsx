@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { readAll } from "@/app/actions/account";
 import { Desk } from "@/components/art/art";
 import { ActionButton } from "@/components/form";

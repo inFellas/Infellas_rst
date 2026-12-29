@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { resolveReport } from "@/app/actions/admin";
 import { ActionButton } from "@/components/form";
 import { Ago, Empty, LoadError, one, Pager, pageOf, PersonLink, type Query } from "@/components/ui";

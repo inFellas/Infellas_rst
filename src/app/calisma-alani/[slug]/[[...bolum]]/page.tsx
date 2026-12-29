@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { addItem, deleteItem, leaveTeam, sendTeamMessage, setDone, setHidden } from "@/app/actions/content";
 import { Band } from "@/components/art/art";

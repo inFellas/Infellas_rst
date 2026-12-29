@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";
 import { APPLICATION_STATUS } from "@/lib/options";

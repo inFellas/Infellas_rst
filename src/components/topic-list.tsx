@@ -1,5 +1,5 @@
 import { SavedSearches } from "@/components/saved-searches";
-import Link from "next/link";
+import Link from "@/components/link";
 import { CircleCheck, Lock, MessageSquare, Pin } from "lucide-react";
 import { fmtNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n";

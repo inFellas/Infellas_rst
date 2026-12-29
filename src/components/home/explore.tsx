@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, useSyncExternalStore } from "react";
 import { PenLine, ArrowUpRight, Compass, MessagesSquare, Rocket, RotateCcw, Users } from "lucide-react";
 import { Icon3D, wallStyle } from "@/components/art/art";

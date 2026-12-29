@@ -5,7 +5,7 @@ Dokümanda açık bırakılan veya uygulanırken seçilmesi gereken noktalar.
 ## Reşit'in kararları
 
 - Site sıfırdan kuruldu. Eski Infellas veritabanı silinip yerine yenisi kurulur.
-- Yayın Vercel'in ücretsiz adresinde. Alan adı ve satın alma yok.
+- Yayın Cloudflare'ın ücretsiz planında ve ücretsiz `workers.dev` adresinde. Alan adı ve satın alma yok. Ücretsiz planın işlemci sınırı bilinerek seçildi (aşağıda, Barındırma).
 - Aday isterse başvururken GitHub ve LinkedIn bağlantılarını kurucuya gösterebilir.
 - Üye özel bir mesajı şikâyet edebilir. Yönetici yalnızca o mesajı görür.
 - Forum ana daldır. 16. bölümdeki forum ve forum yönetimi maddeleri bu sürümdedir. E-posta bildirimleri sonraya kaldı.
@@ -23,6 +23,11 @@ Dokümanda açık bırakılan veya uygulanırken seçilmesi gereken noktalar.
 - Yusuf Mete Aloğlu'nun `inFellas/infellas-next` deposunda geliştirdikleri 29 Aralık'ta birleştirildi: ana sayfada "Bugün ne arıyorsun?" keşif alanı, Fikir Atölyesi ve 60 saniyelik sunum provası, hızlı arama (Ctrl/⌘ K), kayıtlı aramalar, takvime ekleme, dil dalgası, sürüklenebilen top. Reşit'in kararıyla "Ya tutarsa?" başlığı bizden kaldı, geri kalanında onun sürümü esas alındı. `inFellas/infellas-web` örnek verili eski bir tanıtım olduğu için alınmadı.
 - Yazı tipi Mona Sans (ücretsiz, siteyle birlikte sunulur). Yuvarlak uçlu biçim yalnızca basılan şeylerde kullanılır.
 - Görseller bu iş için üretildi. Stok görsel veya ücretli hizmet kullanılmadı.
+
+**Barındırma**
+- Cloudflare'ın ücretsiz planında bir istek en çok 10 ms işlemci süresi kullanabilir. Yerel ölçümde ana sayfa, fırsatlar ve forumun hazırlanması ziyaretçide 11-16 ms, üyede 14-23 ms sürdü. Cloudflare kısa taşmalara çoğunlukla izin verir, ama kalabalık anda bir sayfa 1102 hatası verebilir.
+- Bu yüzden giriş yapmamış ziyaretçinin sayfası hazırlandıktan sonra 1 dakika önbellekte durur ve oradan sunulur (`worker/index.js`). Üyelerin sayfası hiçbir zaman önbelleğe alınmaz.
+- Bağlantılar önceden yüklenmez. Next.js kendi hâlinde bir forum sayfasında 30 kadar ek istek yapıyordu; ücretsiz planda günde 100.000 istek hakkı var.
 
 **Forum**
 - 10 ana bölüm ve 46 alt bölüm. Dokümandaki altı kategori bunların içinde.

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Explore } from "@/components/home/explore";
 import { SavedSearches } from "@/components/saved-searches";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowRight } from "lucide-react";
 import { Cover, Icon3D, wallStyle } from "@/components/art/art";
 import { HeroStage } from "@/components/art/hero";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { ApplicationRow } from "@/components/application-row";
 import { Band } from "@/components/art/art";
 import { DaysLeft, OpportunityRow } from "@/components/rows";

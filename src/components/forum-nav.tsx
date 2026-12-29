@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Search } from "lucide-react";
 import { getT } from "@/lib/i18n";
 import { getViewer } from "@/lib/viewer";

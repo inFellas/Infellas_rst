@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { FilterForm } from "@/components/form";
 import { SavedSearches } from "@/components/saved-searches";
 import { Band } from "@/components/art/art";

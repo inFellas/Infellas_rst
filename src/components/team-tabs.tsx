@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { getT } from "@/lib/i18n";
 import { getViewer } from "@/lib/viewer";
 import { Band } from "./art/art";

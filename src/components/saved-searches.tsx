@@ -1,7 +1,7 @@
 "use client";
 
 import { Bookmark, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useState, useSyncExternalStore } from "react";
 import { pick, type Label } from "@/lib/lang";
 import { FIELDS, TOPIC_KINDS, OPPORTUNITY_KINDS, ROLE_KINDS, STAGES, WORK_MODES } from "@/lib/options";

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Mona_Sans } from "next/font/google";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Header } from "@/components/header";
 import { LangProvider } from "@/components/i18n";
 import { Live } from "@/components/live";

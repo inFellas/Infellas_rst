@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { setBlocked } from "@/app/actions/admin";
 import { ActionButton, FilterForm } from "@/components/form";
 import { Empty, LoadError, one, Pager, pageOf, type Query } from "@/components/ui";

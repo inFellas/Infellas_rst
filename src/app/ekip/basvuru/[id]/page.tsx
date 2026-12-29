@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { decide, sendApplicationMessage, withdraw } from "@/app/actions/content";
 import { StatusTag } from "@/components/application-row";

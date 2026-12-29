@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Copy, Download, RotateCcw } from "lucide-react";
 import { blankIdea, draftKey, ideaFields, readIdea, type Idea } from "@/lib/idea";

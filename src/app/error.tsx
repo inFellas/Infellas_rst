@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Band } from "@/components/art/art";
 import { useT } from "@/components/i18n";
 

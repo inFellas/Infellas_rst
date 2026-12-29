@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { LoadError } from "@/components/ui";
 import { fmtNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n";

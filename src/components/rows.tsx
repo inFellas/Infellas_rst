@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { daysUntil, fmtDate, fmtDateTime, fmtNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n";
 import { pick } from "@/lib/lang";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/link";
 import { Cover } from "@/components/art/art";
 import { ForumNav } from "@/components/forum-nav";
 import { Ago, Avatar, LoadError, PersonLink } from "@/components/ui";

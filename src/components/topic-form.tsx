@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useEffect, useState } from "react";
 import { saveTopic } from "@/app/actions/forum";
 import { TOPIC_KINDS } from "@/lib/options";

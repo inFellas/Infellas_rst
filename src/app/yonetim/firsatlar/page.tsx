@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { closeOpportunityReport, patchOpportunity } from "@/app/actions/admin";
 import { ActionButton, FilterForm } from "@/components/form";
 import { Ago, Empty, LoadError, one, Pager, pageOf, type Query } from "@/components/ui";
