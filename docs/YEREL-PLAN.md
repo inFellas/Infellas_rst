@@ -32,19 +32,8 @@ Yerel Supabase verileriyle sonuç doğruluğu, oturumlar, mesajlaşma ve takvim 
 - Son tarih kadranında bugün, 7, 30 ve 90 gün seçimleri bulunuyor. Kaydırıcıdaki ara değer de sonuç listesine aktarılıyor. 200 kaydı aşan görünümde sınır belirtiliyor.
 - [Takvim dosyası biçimi](https://www.rfc-editor.org/rfc/rfc5545) için gün, saat dilimi, metin kaçışları ve UTF-8 satır uzunluğu denetlendi. Tarayıcı indirmeleri ayrı bir test sunucusundaki geçici kayıtlarla denendi.
 - Fikir Atölyesi sekme depolamasını kullanıyor. Beş yanıt tamamlandığında dört kartlı sessiz prova açılıyor. Kullanıcı metni indirebilir, kopyalayabilir veya taslağı silebilir. Prova zamanlayıcısı 60 saniye, mikrofon kullanılmıyor.
-- Yerel tarayıcı testleri geliştirme sunucusunu 3000 numaralı bağlantı noktasında bekliyor. Node 22 ile çalıştır. Playwright'ın varsayılan Chromium kurulumu yoksa CHROMIUM_PATH ile yürütülebilir dosyayı belirt.
-
-```sh
-node tests/landing.mjs
-node tests/language-wave.mjs
-node tests/discovery.mjs
-node tests/studio.mjs
-node --experimental-strip-types --test tests/calendar.mjs
-npm run lint
-npm run typecheck
-npm run build
-```
+- Bu kontroller artık `tests/site` altında: `npm run test:site`.
 
 ### Sonraki doğrulama
 
-Gerçek oturumla yeni startup formunda boş alanlara aktarım, önceden doldurulan alanların korunması ve formun kullanıcı onayı olmadan gönderilmemesi kontrol edilmeli. Gerçek Supabase verileriyle filtre sayıları, üyelik ve yetki testleri henüz çalıştırılmadı.
+Gerçek oturumla yeni startup formunda boş alanlara aktarım, önceden doldurulan alanların korunması ve formun kullanıcı onayı olmadan gönderilmemesi kontrol edilmeli.

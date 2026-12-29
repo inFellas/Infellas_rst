@@ -20,24 +20,27 @@ Yerelde gönderilen e-postalar http://127.0.0.1:54324 adresinde görünür.
 | Komut | Ne yapar |
 | --- | --- |
 | `npm run lint`, `npm run typecheck` | Kod denetimi |
-| `npm run test:db` | Yetki kurallarını yerel veritabanında dener |
+| `npm test` | Yetki kurallarını yerel veritabanında dener |
+| `npm run build`, `npm start` | Siteyi yayındaki gibi derler ve çalıştırır |
+| `npm run test:site` | Üyelikten hesap silmeye kadar bütün akışları gerçek tarayıcıda dener (`npm start` açıkken, Chrome gerekir) |
 | `npm run db:reset` | Yerel veritabanını sıfırdan kurar |
-| `npm run cf:build`, `npm run cf:preview` | Siteyi Cloudflare için derler ve yerelde öyle çalıştırır |
+
+Aynı denetimler her gönderimde GitHub'da da kendiliğinden çalışır (`.github/workflows/kontrol.yml`).
 
 ## Yayına alma
 
+Site sıradan bir Next.js uygulamasıdır, belli bir barındırma hizmetine bağlı değildir. Node.js 22 çalıştıran her yerde açılır: `npm ci`, `npm run build`, `npm start`.
+
 1. **Veritabanı:** `supabase/migrations` içindeki dosyalar sırayla Supabase projesine uygulanır (`npx supabase link`, sonra `npx supabase db push`).
-2. **Cloudflare:** Workers & Pages > Create > *Import a repository* ile bu depo seçilir.
+2. **Üç ortam değişkeni**, derlemeden önce barındırma hizmetinin ayarlarına girilir. Biri eksikse derleme durur ve hangisi olduğunu yazar. Değişince site yeniden derlenmelidir. Hiçbir anahtar depoya yazılmaz.
 
-   | Alan | Değer |
+   | Ad | Değer |
    | --- | --- |
-   | Project name | `infellas` (`wrangler.jsonc` içindeki adla aynı olmalı) |
-   | Production branch | `main` |
-   | Build command | `npm run cf:build` |
-   | Deploy command | `npx wrangler deploy` |
-   | Build variables | `.env.example` içindeki üç değişken |
+   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase > Project Settings > Data API > Project URL |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase > Project Settings > API Keys > Publishable key |
+   | `NEXT_PUBLIC_SITE_URL` | Sitenin adresi, sonunda `/` olmadan |
 
-   Değişkenler **derleme** değişkenidir (Settings > Build > Build variables and secrets) ve değişince site yeniden derlenmelidir. Hiçbir anahtar depoya yazılmaz. Node sürümü `.node-version` dosyasından okunur.
+   **Vercel'de:** Add New > Project ile bu depo seçilir, başka ayar değişmez. Değişkenler Settings > Environment Variables bölümündedir. Veritabanı İrlanda'da olduğu için Settings > Functions > *Function Region* da Dublin (`dub1`) olmalı; uzak bir bölge her sayfayı belirgin yavaşlatır. Vercel'in ücretsiz planı ticari kullanıma kapalıdır.
 3. **Supabase, Authentication > URL Configuration:** *Site URL* sitenin adresi olur. *Redirect URLs* listesine `https://SITE-ADRESI/**` eklenir.
 4. **Supabase, Authentication > Sign In / Providers:** *Confirm email* açık, en kısa şifre 8, *Allow manual linking* açık olmalı.
 5. **Supabase, Authentication > Emails:** `supabase/templates` içindeki üç şablon ilgili kutulara yapıştırılır (Confirm signup, Reset password, Change email address). Konu satırı dosyanın ilk satırında yazar. *SMTP Settings* bölümüne bir e-posta hesabı girilir; Supabase'in kendi e-posta hizmeti yalnızca deneme içindir ve üyelere e-posta göndermez.
@@ -61,7 +64,8 @@ insert into public.admins (user_id) select id from auth.users where email = 'ADR
 
 - `src/app`: sayfalar ve `actions` altında form işlemleri
 - `src/components`, `src/lib`: ortak parçalar
-- `worker`, `wrangler.jsonc`, `open-next.config.ts`: Cloudflare kurulumu ve ziyaretçi sayfalarının önbelleği
-- `supabase/migrations`: tablolar, kurallar, yetkiler, forum bölümleri ve ilk fırsatlar
+- `src/proxy.ts`, `next.config.ts`: oturum yenileme ve güvenlik başlıkları
+- `supabase/migrations`: tablolar, kurallar, yetkiler, forum bölümleri, ilk fırsatlar ve sınırlar
+- `tests`: veritabanı kuralları, `tests/site` altında tarayıcı testleri
 
 Sitede ayrıcalıklı anahtar yoktur. Bütün yetkiler veritabanındaki satır kurallarıyla uygulanır.
