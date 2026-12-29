@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { Explore } from "@/components/home/explore";
 import { SavedSearches } from "@/components/saved-searches";
@@ -16,6 +17,7 @@ import { getT } from "@/lib/i18n";
 import { pick, type Label } from "@/lib/lang";
 import { APPLICATION_STATUS, OPPORTUNITY_KINDS, ROLE_KINDS, STAGES, WORK_MODES } from "@/lib/options";
 import { db } from "@/lib/supabase/server";
+import { OPENING_COOKIE } from "@/lib/visit";
 
 const Head = ({ title, href, more }: { title: string; href: string; more: string }) => (
   <div className="mb-9 flex flex-wrap items-end justify-between gap-x-8 gap-y-3"><h2 className="display text-[clamp(1.9rem,4.4vw,3.5rem)] leading-[1.04]">{title}</h2><Link className="btn" href={href}>{more}<ArrowRight size={17} aria-hidden="true" /></Link></div>
@@ -31,14 +33,17 @@ const SKILLS: { label: Label; art: Art }[] = [
 ];
 
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
-  const [{ t }, q] = await Promise.all([getT(), searchParams]);
+  const [{ t }, q, seen] = await Promise.all([getT(), searchParams, cookies()]);
+  // Only on the first visit. `/?acilis=1` plays it again.
+  const opening = one(q, "acilis") === "1" || (!seen.has(OPENING_COOKIE) && !one(q, "hesap"));
   return (
     <>
       {one(q, "hesap") === "silindi" && <p role="status" className="fixed inset-x-4 top-20 z-40 mx-auto w-fit rounded-xl bg-ok-wash px-5 py-3 font-medium text-ok shadow-lg">{t("Hesabın silindi.", "Your account was deleted.")}</p>}
       {/* Only the words can be selected: a drag on the stage plays with the logo. */}
-      <section className="on-dark relative isolate select-none -mt-[calc(4.25rem+1px)] flex min-h-dvh overflow-hidden bg-deep text-white">
-        <HeroStage />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,#1628a4_12%,#1628a4d9_36%,#1628a400_50%)] [@media(min-aspect-ratio:21/20)]:bg-[linear-gradient(90deg,#1628a4f2_4%,#1628a4c4_36%,#1628a400_62%)]" />
+      <section className="hero on-dark relative isolate select-none -mt-[calc(4.25rem+1px)] flex min-h-dvh overflow-hidden bg-deep text-white">
+        <HeroStage opening={opening}>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,#1628a4_12%,#1628a4d9_36%,#1628a400_50%)] [@media(min-aspect-ratio:21/20)]:bg-[linear-gradient(90deg,#1628a4f2_4%,#1628a4c4_36%,#1628a400_62%)]" />
+        </HeroStage>
         <div className="wrap flex flex-col justify-start pt-28 pb-24 lg:justify-center lg:pt-24">
           <h1 className="rise select-text text-[clamp(3.9rem,10.6vw,9.6rem)] leading-[0.88] tracking-[-0.04em]">{t("Ya", "What if")}<br /><span className="whitespace-nowrap">{t("tutarsa", "it works")}<span className="hero-question ml-[0.085em] inline-block origin-bottom text-safran">?</span></span></h1>
           <p className="rise mt-6 max-w-[34ch] select-text text-[clamp(1.08rem,1.5vw,1.35rem)] leading-snug font-medium text-white [animation-delay:0.12s]">

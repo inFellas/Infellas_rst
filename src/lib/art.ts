@@ -6,6 +6,9 @@ import type { FIELDS, OPPORTUNITY_KINDS } from "./options";
  */
 export const ART = "/art/v2";
 
+/** A screen on which the hero stands its logo below the words. The stage in scene.ts draws the same line. */
+export const TALL = "(max-aspect-ratio: 21/20)";
+
 /** Shown when a page is shared and has no picture of its own. */
 export const SHARE_IMAGE = `${ART}/og.jpg`;
 

@@ -62,12 +62,18 @@ function markPipes(u: number) {
   };
 }
 
-export type Stage = { destroy: () => void };
+export type Stage = {
+  destroy: () => void;
+  /** Sends a ripple through the pipes from under the logo. */
+  wave: () => void;
+  /** Lets a stage that was mounted `calm` start to sway and to follow the pointer. */
+  wake: () => void;
+};
 
 /**
  * A floor of glazed pipes with the logo above it. Tiles turn a quarter under the pointer, so the paths keep finding new ways to connect.
  */
-export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onReady: () => void; onSlow: () => void }): Stage {
+export function mountStage(canvas: HTMLCanvasElement, { calm = false, onReady, onSlow }: { calm?: boolean; onReady: () => void; onSlow: () => void }): Stage {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
@@ -149,7 +155,7 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     renderer.setPixelRatio(Math.min(devicePixelRatio, sharp, Math.sqrt(pixels / (w * h))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    const tall = w / h < 1.05;
+    const tall = w / h < 1.05; // The same line as TALL in src/lib/art.ts, and the places as in opening.css.
     camera.fov = tall ? 40 : 33.4;
     const halfW = Math.tan((camera.fov * Math.PI) / 360) * 11.1 * camera.aspect;
     logo.position.set(tall ? 0 : Math.min(halfW * 0.5, 5), tall ? -2 : 0.12, 0.72);
@@ -301,6 +307,8 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   let raf = 0, last = 0, clock = 0, idle = 0, shown = true, first = true;
   let nextWave = 4;
   const lean = new Vector2();
+  // While calm, the logo stands exactly where opening.css puts it.
+  let awake = calm ? 0 : 1;
   // A machine that cannot keep up gets fewer pixels first, and the still picture if that is not enough.
   // Warm up shaders, then require sustained slow frames before degrading quality.
   let frames = 0, spent = 0, slowWindows = 0, stalls = 0;
@@ -368,15 +376,16 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     if (landing && !grab && angle < .08) { landing = false; ripple(logo.position.x, logo.position.y, 3.8, .8); }
     const stretch = Math.min(.1, velocity.length() * .012) + Math.min(0, offset.y) * .45;
     headMesh.scale.set(1 - stretch * .5, 1 + stretch, 1 - stretch * .5);
-    lean.lerp(inside && !grab ? pointer : center, 1 - Math.exp(-dt * 4));
-    logo.rotation.set(-lean.y * 0.2 + Math.sin(clock * 0.7) * 0.03, lean.x * 0.26 + Math.sin(clock * 0.5) * 0.04, Math.sin(clock * 0.4) * 0.015);
+    if (!calm) awake = Math.min(1, awake + dt * 0.7);
+    lean.lerp(inside && !grab && !calm ? pointer : center, 1 - Math.exp(-dt * 4));
+    logo.rotation.set(-lean.y * 0.2 + Math.sin(clock * 0.7) * 0.03 * awake, lean.x * 0.26 + Math.sin(clock * 0.5) * 0.04 * awake, Math.sin(clock * 0.4) * 0.015 * awake);
     logo.quaternion.premultiply(spin);
     // Turned on its side the logo is deep: raise it so that it never sinks into the floor.
     const { x: a, y: b, z: c, w: d } = spin;
     const depth = Math.abs(2 * (a * c - b * d)) * half.x + Math.abs(2 * (b * c + a * d)) * half.y + Math.abs(1 - 2 * (a * a + b * b)) * half.z;
     const raised = Math.max(0, depth - half.z) * logo.scale.x + (grab && performance.now() - grab.since > 180 ? 0.14 : 0);
     lift += (raised - lift) * (1 - Math.exp(-dt * (raised > lift ? 30 : 9)));
-    logo.position.z = 0.78 + lift + Math.sin(clock * 0.9) * 0.07;
+    logo.position.z = 0.78 + lift + Math.sin(clock * 0.9) * 0.07 * awake;
     headMesh.position.set(headAt.x + offset.x, headAt.y + offset.y, headAt.z + offset.length() * .25);
     camera.position.x = lean.x * 0.35; camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);
@@ -397,6 +406,8 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   area.addEventListener("pointerdown", press as EventListener);
 
   return {
+    wave() { ripple(logo.position.x, logo.position.y, 6, 1); },
+    wake() { calm = false; },
     destroy() {
       reset();
       for (const type of releaseEvents) area.removeEventListener(type, release);

@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { visit } from "@/lib/visit";
 
 /** The address inside the site that a press on this element leads to, or null when the browser should handle it. */
 function destination(target: EventTarget | null) {
@@ -15,6 +16,7 @@ function destination(target: EventTarget | null) {
 /** Follows the site's links without a page load, and starts fetching a page when the pointer rests on its link. */
 export function Navigation() {
   const router = useRouter();
+  useEffect(() => { visit.started = true; }, []);
   useEffect(() => {
     let resting: ReturnType<typeof setTimeout>;
     const saves = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
