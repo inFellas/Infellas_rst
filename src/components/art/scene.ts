@@ -1,7 +1,7 @@
 import {
-  AmbientLight, BoxGeometry, type BufferGeometry, Color, Curve, CurvePath, DirectionalLight, DynamicDrawUsage, Group, InstancedMesh, LineCurve3, Mesh,
+  AmbientLight, BoxGeometry, type BufferGeometry, Color, Curve, CurvePath, DirectionalLight, DynamicDrawUsage, Group, InstancedMesh, LineCurve3, Matrix4, Mesh,
   MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, Plane, PlaneGeometry,
-  PMREMGenerator, Raycaster, Scene, SphereGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
+  PMREMGenerator, Quaternion, Ray, Raycaster, Scene, SphereGeometry, TubeGeometry, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -164,11 +164,37 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   const offset = new Vector2(), velocity = new Vector2(), pull = new Vector2(), center = new Vector2();
   const home = new Vector3(), dotPlane = new Plane(new Vector3(0, 0, 1)), hit = new Vector3();
   let inside = false, lastTile = -1, held: number | null = null;
+  // The logo can be taken and turned all the way round in any direction. Let go, it springs back to face the front.
+  // `spin` is how far it is turned from its resting pose and `whirl` how fast, around the screen's axes.
+  const spin = new Quaternion(), whirl = new Vector3(), step = new Quaternion(), axis = new Vector3(), pace = new Vector3();
+  const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), local = new Ray(), inverse = new Matrix4();
+  let grab: { x: number; y: number; time: number; since: number; touch: boolean; body: boolean; turning: boolean } | null = null;
+  let landing = false, lift = 0;
+  body.computeBoundingBox();
+  const bounds = body.boundingBox!;
+  const half = { x: Math.max(-bounds.min.x, bounds.max.x), y: Math.max(-bounds.min.y, headAt.y + 44.5 * u), z: bounds.max.z };
+  /** The turn away from the resting pose, the short way round: its size is returned and its axis kept in `axis`. */
+  const away = () => {
+    const side = spin.w < 0 ? -1 : 1, sin = Math.hypot(spin.x, spin.y, spin.z);
+    axis.set(spin.x, spin.y, spin.z).multiplyScalar(sin > 1e-6 ? side / sin : 0);
+    return 2 * Math.atan2(sin, Math.abs(spin.w));
+  };
+  const twist = (around: Vector3, angle: number) => spin.premultiply(step.setFromAxisAngle(around, angle)).normalize();
+  // The gaps between the letters count as the logo too: a finger should not have to hit the pipe.
+  const overLogo = () => local.copy(ray.ray).applyMatrix4(inverse.copy(logo.matrixWorld).invert()).intersectsBox(bounds);
+  const hold = (e: PointerEvent) => {
+    held = e.pointerId;
+    area.setPointerCapture(held);
+    area.style.cursor = "grabbing";
+    area.style.setProperty("user-select", "none");
+    area.style.setProperty("-webkit-user-select", "none");
+  };
   const reset = () => {
     held = null;
+    grab = null;
     inside = false;
     pull.set(0, 0);
-    area.style.removeProperty("cursor");
+    for (const name of ["cursor", "user-select", "-webkit-user-select"]) area.style.removeProperty(name);
   };
   const move = (e: PointerEvent) => {
     if (!shown || document.hidden || !e.isPrimary) return;
@@ -177,6 +203,19 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     if (!inside && held === null) { reset(); return; }
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2);
     ray.setFromCamera(pointer, camera);
+    if (grab) {
+      if (e.pointerId !== held) return;
+      // A finger starts turning in `swipe`, once it is clear that the page is not being scrolled.
+      if (!grab.turning && !grab.touch && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > 4) grab.turning = landing = true;
+      if (!grab.turning) return;
+      // One full turn fits in a single drag, also across a phone.
+      const k = (2 * Math.PI) / Math.min(520, Math.max(280, r.width * 0.36));
+      const dx = (e.clientX - grab.x) * k, dy = (e.clientY - grab.y) * k, dt = Math.max(0.008, (e.timeStamp - grab.time) / 1000);
+      twist(Y, dx); twist(X, dy);
+      whirl.lerp(pace.set(dy / dt, dx / dt, 0), 0.5).clampLength(0, 14);
+      Object.assign(grab, { x: e.clientX, y: e.clientY, time: e.timeStamp });
+      return;
+    }
     // Project onto the dot's resting plane, independent of the current spring offset.
     home.copy(headAt).applyMatrix4(logo.matrixWorld);
     dotPlane.constant = -home.z;
@@ -189,9 +228,9 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
         pull.y = Math.max(-.17, pull.y - .09);
         return;
       }
-      if (distance < .58) area.style.cursor = "grab";
+      if (distance < .58 || (inside && overLogo())) area.style.cursor = "grab";
       else area.style.removeProperty("cursor");
-      pull.multiplyScalar(.21 * Math.max(0, 1 - distance / 1.8));
+      pull.multiplyScalar(away() < .3 ? .21 * Math.max(0, 1 - distance / 1.8) : 0);
     }
     if (!ray.ray.intersectPlane(ground, at)) return;
     const i = Math.round(at.x + (nx - 1) / 2), j = Math.round(at.y + (ny - 1) / 2);
@@ -212,21 +251,48 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     move(e);
     if (!inside) return;
     ray.setFromCamera(pointer, camera);
-    if (ray.intersectObject(headMesh).length) {
-      held = e.pointerId;
-      area.setPointerCapture(held);
-      area.style.cursor = "grabbing";
+    const onDot = ray.intersectObject(headMesh).length > 0;
+    if (onDot && away() < .3) {
+      hold(e);
       pull.set(0, -.13);
-    } else if (ray.intersectObject(bodyMesh).length) {
-      velocity.y = 9;
-      ripple(logo.position.x, logo.position.y, 4, 1);
-    } else ripple(at.x, at.y, 2.1, 1);
+      return;
+    }
+    const onBody = onDot || ray.intersectObject(bodyMesh).length > 0;
+    if (!onBody && !overLogo()) { ripple(at.x, at.y, 2.1, 1); return; }
+    hold(e);
+    pull.set(0, 0);
+    whirl.set(0, 0, 0);
+    grab = { x: e.clientX, y: e.clientY, time: e.timeStamp, since: e.timeStamp, touch: e.pointerType === "touch", body: onBody, turning: false };
+  };
+  // On a touch screen a quick swipe up or down still scrolls the page. A sideways swipe turns the logo,
+  // and so does any direction after a short hold.
+  const swipe = (e: TouchEvent) => {
+    if (held === null) return;
+    if (e.touches.length > 1) { reset(); return; }
+    // The dot is small enough to follow the finger at once.
+    if (!grab) { if (e.cancelable) e.preventDefault(); return; }
+    const { clientX, clientY } = e.touches[0];
+    if (!grab.turning) {
+      if (!e.cancelable || (e.timeStamp - grab.since < 180 && Math.abs(clientX - grab.x) <= Math.abs(clientY - grab.y))) return;
+      Object.assign(grab, { x: clientX, y: clientY, time: e.timeStamp, turning: true });
+      landing = true;
+    }
+    if (e.cancelable) e.preventDefault();
   };
 
   const release = (event: PointerEvent) => {
     if (held !== event.pointerId) return;
+    const turned = grab;
+    // Held still before letting go, it does not fly on.
+    if (turned && event.timeStamp - turned.time > 90) whirl.set(0, 0, 0);
     reset();
-    if (event.type !== "pointerup") return;
+    if (event.type !== "pointerup" || turned?.turning) return;
+    if (turned) {
+      // A tap keeps its bounce and its ripple.
+      if (turned.body) { velocity.y = 9; ripple(logo.position.x, logo.position.y, 4, 1); }
+      else ripple(at.x, at.y, 2.1, 1);
+      return;
+    }
     velocity.set(-offset.x * 7, 9 - offset.y * 8);
     ripple(home.x, home.y, 4.5, 1);
   };
@@ -285,15 +351,28 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
     for (let i = 0; i < steps; i++) {
       const h = dt / steps;
       velocity.addScaledVector(pull, 190 * h).addScaledVector(offset, -190 * h);
-      velocity.multiplyScalar(Math.exp(-(held === null ? 8 : 21) * h));
+      velocity.multiplyScalar(Math.exp(-(held === null || grab ? 8 : 21) * h));
       offset.addScaledVector(velocity, h);
       if (offset.y < -.18) { offset.y = -.18; velocity.y = Math.abs(velocity.y) * .55; }
+      if (grab) continue;
+      const angle = away();
+      whirl.addScaledVector(axis, -26 * angle * h);
+      whirl.multiplyScalar(Math.exp(-6 * h));
+      const speed = whirl.length();
+      if (speed > 1e-4) twist(axis.copy(whirl).divideScalar(speed), speed * h);
     }
+    if (landing && !grab && away() < .2) { landing = false; ripple(logo.position.x, logo.position.y, 3.8, .8); }
     const stretch = Math.min(.1, velocity.length() * .012) + Math.min(0, offset.y) * .45;
     headMesh.scale.set(1 - stretch * .5, 1 + stretch, 1 - stretch * .5);
-    lean.lerp(inside ? pointer : center, 1 - Math.exp(-dt * 4));
+    lean.lerp(inside && !grab ? pointer : center, 1 - Math.exp(-dt * 4));
     logo.rotation.set(-lean.y * 0.2 + Math.sin(clock * 0.7) * 0.03, lean.x * 0.26 + Math.sin(clock * 0.5) * 0.04, Math.sin(clock * 0.4) * 0.015);
-    logo.position.z = 0.78 + Math.sin(clock * 0.9) * 0.07;
+    logo.quaternion.premultiply(spin);
+    // Turned on its side the logo is deep: raise it so that it never sinks into the floor.
+    const { x: a, y: b, z: c, w: d } = spin;
+    const depth = Math.abs(2 * (a * c - b * d)) * half.x + Math.abs(2 * (b * c + a * d)) * half.y + Math.abs(1 - 2 * (a * a + b * b)) * half.z;
+    const raised = Math.max(0, depth - half.z) * logo.scale.x + (grab && performance.now() - grab.since > 180 ? 0.14 : 0);
+    lift += (raised - lift) * (1 - Math.exp(-dt * (raised > lift ? 30 : 9)));
+    logo.position.z = 0.78 + lift + Math.sin(clock * 0.9) * 0.07;
     headMesh.position.set(headAt.x + offset.x, headAt.y + offset.y, headAt.z + offset.length() * .25);
     camera.position.x = lean.x * 0.35; camera.lookAt(0, 0, 0);
     renderer.render(scene, camera);
@@ -307,6 +386,7 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
   sized.observe(canvas);
   document.addEventListener("visibilitychange", run);
   addEventListener("pointermove", move, { passive: true });
+  area.addEventListener("touchmove", swipe, { passive: false });
   const releaseEvents = ["pointerup", "pointercancel", "lostpointercapture"] as const;
   for (const type of releaseEvents) area.addEventListener(type, release);
   window.addEventListener("blur", reset);
@@ -319,6 +399,7 @@ export function mountStage(canvas: HTMLCanvasElement, { onReady, onSlow }: { onR
       window.removeEventListener("blur", reset);
       cancelAnimationFrame(raf); seen.disconnect(); sized.disconnect();
       document.removeEventListener("visibilitychange", run);
+      area.removeEventListener("touchmove", swipe);
       removeEventListener("pointermove", move); area.removeEventListener("pointerdown", press as EventListener);
       scene.traverse((o) => { if (o instanceof InstancedMesh) o.dispose(); if (o instanceof Mesh) { o.geometry.dispose(); (o.material as MeshStandardMaterial).dispose(); } });
       environment.dispose(); sun.shadow.dispose(); renderer.dispose();
