@@ -12,7 +12,7 @@ const still = {
 };
 
 // Moments of the opening, as in opening.css: the logo starts to move, it lands, and the longest wait for the stage after that.
-const MOVE = 1300, LAND = 1900, PATIENCE = 900;
+const MOVE = 1625, LAND = 2375, PATIENCE = 900;
 
 /**
  * The live stage. A still picture is shown first, and stays for anyone who prefers less motion or saves data.

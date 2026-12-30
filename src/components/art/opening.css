@@ -1,16 +1,16 @@
 /*
  * The opening, in milliseconds from the first paint:
- *    0  the dot falls        430  it hits, the pipes start     1240  the "if" is complete
- * 1300  the logo moves, the title appears     1900  it lands and the stage opens around it     2450  done
+ *    0  the dot falls        540  it hits, the pipes start     1550  the "if" is complete
+ * 1625  the logo moves, the title appears     2375  it lands and the stage opens around it     3060  done
  */
 @property --opened { syntax: "<number>"; inherits: false; initial-value: 0; }
 
 .opening, .opening-press { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .opening { display: block; position: absolute; inset: 0; z-index: -10; overflow: hidden; container-type: size; pointer-events: none; animation: opening-gone 1ms 2.45s both; }
+  .opening { display: block; position: absolute; inset: 0; z-index: -10; overflow: hidden; container-type: size; pointer-events: none; animation: opening-gone 1ms 3.062s both; }
   /* A press anywhere ends the opening, also where a button is about to appear. */
-  .opening-press { display: block; position: absolute; inset: 0; z-index: 20; cursor: pointer; animation: opening-gone 1ms 2.1s both; }
+  .opening-press { display: block; position: absolute; inset: 0; z-index: 20; cursor: pointer; animation: opening-gone 1ms 2.625s both; }
   @keyframes opening-gone { to { visibility: hidden; } }
 
   /*
@@ -37,13 +37,13 @@
   .opening-ground {
     position: absolute; inset: 0; background: #1628a4;
     mask-image: radial-gradient(circle at var(--x) var(--y), #0000 calc(var(--opened) * 150cqmax - 30cqmax), #000 calc(var(--opened) * 150cqmax));
-    animation: opening-reveal 550ms 1.9s cubic-bezier(0.4, 0, 0.7, 1) both;
+    animation: opening-reveal 688ms 2.375s cubic-bezier(0.4, 0, 0.7, 1) both;
   }
   @keyframes opening-reveal { to { --opened: 1; } }
 
   .opening-logo {
     position: absolute; left: calc(var(--x) - var(--left) * var(--pipe)); top: calc(var(--y) - var(--top) * var(--pipe)); width: calc(var(--width) * var(--pipe));
-    animation: opening-move 1.9s both;
+    animation: opening-move 2.375s both;
   }
   /* Until it moves, the logo stands in the middle of the screen, a little larger. */
   @keyframes opening-move {
@@ -63,7 +63,7 @@
   /* The dot: it falls as things do, goes flat where it lands, and is caught by the pipe that rises under it. */
   .opening-wide { --from: 36px; }
   .opening-tall { --from: -18px; }
-  .opening-dot { transform-box: fill-box; transform-origin: 50% 100%; animation: opening-dot 1.24s both; }
+  .opening-dot { transform-box: fill-box; transform-origin: 50% 100%; animation: opening-dot 1.55s both; }
   @keyframes opening-dot {
     0% { transform: translate(var(--from), -1500px); animation-timing-function: cubic-bezier(0.4, 0, 0.75, 0.55); }
     34.6% { transform: translate(var(--from), 742px) scale(0.97, 1.05); animation-timing-function: ease-out; }
@@ -75,7 +75,7 @@
     92% { transform: translate(0, -16px) scale(0.98, 1.03); animation-timing-function: ease-in-out; }
     100% { transform: none; }
   }
-  .opening-shadow { transform-box: fill-box; transform-origin: center; filter: blur(8px); animation: opening-shadow 760ms both; }
+  .opening-shadow { transform-box: fill-box; transform-origin: center; filter: blur(8px); animation: opening-shadow 950ms both; }
   @keyframes opening-shadow {
     0%, 20% { opacity: 0; transform: scale(0.4); }
     56% { opacity: 0.55; transform: none; }
@@ -84,9 +84,9 @@
 
   /* The pipes: both start where the dot hit, one up under it and one along the rest of the "if". */
   :is(.opening-stem, .opening-hook, .opening-bar) { stroke-dasharray: 1 1.5; animation: opening-draw both; }
-  .opening-stem { animation-duration: 300ms; animation-delay: 560ms; animation-timing-function: cubic-bezier(0.25, 0.4, 0.4, 1); }
-  .opening-hook { animation-duration: 580ms; animation-delay: 530ms; animation-timing-function: cubic-bezier(0.35, 0.1, 0.35, 1); }
-  .opening-bar { animation-duration: 280ms; animation-delay: 960ms; animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
+  .opening-stem { animation-duration: 375ms; animation-delay: 700ms; animation-timing-function: cubic-bezier(0.25, 0.4, 0.4, 1); }
+  .opening-hook { animation-duration: 725ms; animation-delay: 662ms; animation-timing-function: cubic-bezier(0.35, 0.1, 0.35, 1); }
+  .opening-bar { animation-duration: 350ms; animation-delay: 1200ms; animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1); }
   @keyframes opening-draw { 0% { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } 100% { stroke-dashoffset: 0; } }
 
   /* Held: the stage is about to be ready, so the ground waits for `data-go`. */
@@ -98,12 +98,12 @@
 
   /* The page waits its turn. */
   .hero:has(> .opening:not([data-skip])) {
-    & h1 { animation-delay: 1.52s; }
-    & .hero-question { animation-delay: 1.82s; }
-    & h1 ~ p { animation-delay: 1.7s; }
-    & h1 ~ div { animation-delay: 1.82s; }
+    & h1 { animation-delay: 1.9s; }
+    & .hero-question { animation-delay: 2.275s; }
+    & h1 ~ p { animation-delay: 2.125s; }
+    & h1 ~ div { animation-delay: 2.275s; }
   }
   .hero:has(> .opening) .stage-poster { animation: none; }
-  body:has(.opening:not([data-skip])) header { animation: opening-header 600ms 1.75s both; }
+  body:has(.opening:not([data-skip])) header { animation: opening-header 750ms 2.188s both; }
   @keyframes opening-header { from { opacity: 0; } }
 }

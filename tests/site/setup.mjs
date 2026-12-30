@@ -35,6 +35,8 @@ export const mailLink = (to, subject = /./) => until(async () => {
 /** A browser of their own for one person. Script errors and refused scripts are collected in `page.faults`. */
 export async function person(browser, options = {}) {
   const context = await browser.newContext({ baseURL: BASE, locale: "tr-TR", viewport: { width: 1280, height: 860 }, ...options });
+  // The site starts in English. These people have chosen Turkish.
+  if ((options.locale ?? "tr-TR") === "tr-TR") await context.addCookies([{ name: "lang", value: "tr", url: BASE }]);
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   page.faults = [];
