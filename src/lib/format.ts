@@ -54,8 +54,10 @@ export const daysUntil = (date: string) => Math.round((Date.parse(date) - Date.p
 /** <input type="datetime-local"> values are read and written in Istanbul time. */
 export const toLocalInput = (iso: string) => istanbul(Date.parse(iso)).slice(0, 16);
 export const fromLocalInput = (v: string) => {
-  const at = /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v) ? new Date(v.slice(0, 16) + ":00+03:00") : null;
-  return at && !Number.isNaN(at.getTime()) ? at.toISOString() : null;
+  if (!/^(?!0000)\d{4}-\d\d-\d\dT\d\d:\d\d(:[0-5]\d(\.\d{1,3})?)?$/.test(v)) return null;
+  const minute = v.slice(0, 16);
+  const at = Date.parse(minute + ":00+03:00");
+  return Number.isFinite(at) && istanbul(at).slice(0, 16) === minute ? new Date(at).toISOString() : null;
 };
 
 export const imageUrl = (path: string) =>

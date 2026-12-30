@@ -14,12 +14,13 @@ export default async function Page() {
   const viewer = await requireViewer("/calisma-alani/");
   const [{ t, lang }, s] = await Promise.all([getT(), db()]);
   const cols = "id, slug, name, tagline, logo_path, opportunity:opportunities(slug, name, deadline, checked_on)";
-  const [own, teams, mine, incoming, saved, events] = await Promise.all([
+  const [own, teams, mine, incoming, saved, deadlines, events] = await Promise.all([
     s.from("startups").select(cols).eq("owner_id", viewer.id).order("created_at"),
     s.from("startup_members").select(`role_title, startup:startups(${cols})`).eq("user_id", viewer.id).order("joined_at"),
     s.from("applications").select("id, status, created_at, ended_at, roles(title), startups(name, logo_path)").eq("applicant_id", viewer.id).order("created_at", { ascending: false }).limit(5),
     s.from("applications").select("id, status, created_at, ended_at, roles(title), startups!inner(name, logo_path, owner_id), applicant:profiles(username, full_name, avatar_path)").eq("startups.owner_id", viewer.id).eq("status", "pending").order("created_at", { ascending: false }).limit(5),
     s.from("saved_opportunities").select("opportunity:opportunities(id, slug, name, organization, kind, city, summary, summary_en, deadline, rolling, checked_on)").order("created_at", { ascending: false }).limit(20),
+    s.from("opportunities").select("slug, name, deadline, checked_on, saved_opportunities!inner(user_id)").eq("saved_opportunities.user_id", viewer.id).gte("deadline", today()).order("deadline").order("slug").limit(10),
     s.from("event_attendees").select("event:events!inner(slug, name, starts_at)").gte("event.starts_at", `${today()}T00:00:00+03:00`),
   ]);
   const all = [...(own.data ?? []).map((x) => ({ ...x, role: t("Kurucu", "Founder") })), ...(teams.data ?? []).flatMap((m) => (m.startup ? [{ ...m.startup, role: m.role_title }] : []))];
@@ -29,7 +30,7 @@ export default async function Page() {
   const upcoming = [
     ...dates.map((d) => ({ at: d.due_on!, title: d.title!, from: d.startup?.name ?? "", href: `/calisma-alani/${d.startup?.slug}/takvim/` })),
     ...all.flatMap((x) => (x.opportunity?.deadline && x.opportunity.deadline >= today() ? [{ at: x.opportunity.deadline, title: x.opportunity.name, from: due(x.opportunity.checked_on), href: `/firsatlar/${x.opportunity.slug}/` }] : [])),
-    ...opportunities.flatMap((o) => (o.deadline && o.deadline >= today() ? [{ at: o.deadline, title: o.name, from: due(o.checked_on), href: `/firsatlar/${o.slug}/` }] : [])),
+    ...(deadlines.data ?? opportunities).flatMap((o) => (o.deadline && o.deadline >= today() ? [{ at: o.deadline, title: o.name, from: due(o.checked_on), href: `/firsatlar/${o.slug}/` }] : [])),
     ...(events.data ?? []).flatMap((e) => (e.event ? [{ at: dayOf(e.event.starts_at), title: e.event.name, from: t("etkinlik", "event"), href: `/etkinlikler/${e.event.slug}/` }] : [])),
   ].filter((x, i, a) => a.findIndex((y) => y.href === x.href && y.title === x.title && y.at === x.at) === i).sort((a, b) => a.at.localeCompare(b.at)).slice(0, 10);
 
