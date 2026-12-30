@@ -4,7 +4,7 @@ import type { FIELDS, OPPORTUNITY_KINDS } from "./options";
  * Where the drawn pictures live. Browsers keep them for a year without asking again, so a changed
  * picture needs a new folder here and in globals.css.
  */
-export const ART = "/art/v2";
+export const ART = "/art/v3";
 
 /** A screen on which the hero stands its logo below the words. The stage in scene.ts draws the same line. */
 export const TALL = "(max-aspect-ratio: 21/20)";

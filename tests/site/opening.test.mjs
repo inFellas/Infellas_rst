@@ -1,4 +1,4 @@
-// The opening plays once, never stands in the way, and is left out for those who ask for less motion.
+// The opening plays on each load from the top, never stands in the way, and is left out for those who ask for less motion.
 import assert from "node:assert/strict";
 import test, { after } from "node:test";
 import { BASE as baseURL, launch, until } from "./setup.mjs";
@@ -17,12 +17,17 @@ const film = (page) => page.locator(".opening");
 const over = (page) => until(async () => (await film(page).count()) === 0, "the opening ends");
 const shown = (page, selector) => page.locator(selector).first().evaluate((e) => Number(getComputedStyle(e).opacity) === 1);
 
-test("plays on the first visit, ends by itself and does not come back", async () => {
+test("plays on a load from the top and is left out on a reload from further down", async () => {
   const page = await visit();
   assert.equal(await film(page).count(), 1);
   assert.equal(await shown(page, ".hero h1"), false);
   await over(page);
   await until(() => shown(page, ".hero h1"), "the title");
+  await page.reload();
+  assert.equal(await film(page).count(), 1);
+  await over(page);
+  await page.evaluate(() => scrollTo(0, 600));
+  await until(() => page.evaluate(() => document.cookie.includes("acilis-atla")), "the scroll to be noted");
   await page.reload();
   assert.equal(await film(page).count(), 0);
   await page.goto("/?acilis=1");
@@ -34,7 +39,7 @@ test("plays on the first visit, ends by itself and does not come back", async ()
 test("a press or a key ends it, and presses nothing underneath", async () => {
   const page = await visit();
   const button = await page.locator(".hero a").first().boundingBox();
-  await until(() => page.evaluate(() => document.cookie.includes("acilis")), "the script");
+  await page.locator(".opening[data-ready]").waitFor({ state: "attached" });
   await page.mouse.click(button.x + 20, button.y + 20);
   await over(page);
   assert.equal(new URL(page.url()).pathname, "/");

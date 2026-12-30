@@ -142,6 +142,12 @@ export function mountStage(canvas: HTMLCanvasElement, { calm = false, onReady, o
   const bodyMesh = new Mesh(body, porcelain);
   const headMesh = new Mesh(head, new MeshPhysicalMaterial({ color: AMBER, emissive: "#c65300", emissiveIntensity: .38, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03 }));
   headMesh.position.copy(headAt);
+  // The blue light of the wall turns the amber pale: take the blue out again, except in the highlights.
+  headMesh.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <dithering_fragment>", `#include <dithering_fragment>
+      vec3 c = gl_FragColor.rgb;
+      gl_FragColor.rgb = vec3(min(1.0, c.r * 1.1), c.g * mix(0.85, 1.0, c.g), mix(c.b * 0.12, c.b, smoothstep(0.55, 0.85, c.b)));`);
+  };
   for (const m of [bodyMesh, headMesh]) { m.castShadow = m.receiveShadow = true; logo.add(m); }
   scene.add(logo);
 

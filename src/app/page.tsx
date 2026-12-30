@@ -17,7 +17,7 @@ import { getT } from "@/lib/i18n";
 import { pick, type Label } from "@/lib/lang";
 import { APPLICATION_STATUS, OPPORTUNITY_KINDS, ROLE_KINDS, STAGES, WORK_MODES } from "@/lib/options";
 import { db } from "@/lib/supabase/server";
-import { OPENING_COOKIE } from "@/lib/visit";
+import { SKIP_COOKIE } from "@/lib/visit";
 
 const Head = ({ title, href, more }: { title: string; href: string; more: string }) => (
   <div className="mb-9 flex flex-wrap items-end justify-between gap-x-8 gap-y-3"><h2 className="display text-[clamp(1.9rem,4.4vw,3.5rem)] leading-[1.04]">{title}</h2><Link className="btn" href={href}>{more}<ArrowRight size={17} aria-hidden="true" /></Link></div>
@@ -34,8 +34,8 @@ const SKILLS: { label: Label; art: Art }[] = [
 
 export default async function Page({ searchParams }: { searchParams: Promise<Query> }) {
   const [{ t }, q, seen] = await Promise.all([getT(), searchParams, cookies()]);
-  // Only on the first visit. `/?acilis=1` plays it again.
-  const opening = one(q, "acilis") === "1" || (!seen.has(OPENING_COOKIE) && !one(q, "hesap"));
+  // On every full load, except a reload from further down the page. `/?acilis=1` always plays it.
+  const opening = one(q, "acilis") === "1" || (!seen.has(SKIP_COOKIE) && !one(q, "hesap"));
   return (
     <>
       {one(q, "hesap") === "silindi" && <p role="status" className="fixed inset-x-4 top-20 z-40 mx-auto w-fit rounded-xl bg-ok-wash px-5 py-3 font-medium text-ok shadow-lg">{t("Hesabın silindi.", "Your account was deleted.")}</p>}

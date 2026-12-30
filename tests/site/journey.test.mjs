@@ -7,7 +7,7 @@ import { BASE, launch, mailLink, person, sql, until } from "./setup.mjs";
 
 const run = Date.now().toString(36).slice(-5);
 const NAME = `Tarla Defteri ${run}`, FOUNDER = `deniz-${run}@example.com`, APPLICANT = `ege-${run}@example.com`;
-const PICTURE = "public/art/v2/og.jpg";
+const PICTURE = "public/art/v3/og.jpg";
 const AXE = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 const at = {};
 const work = () => at.startup.replace("startuplar", "calisma-alani");

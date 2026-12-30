@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ART, TALL } from "@/lib/art";
-import { OPENING_COOKIE, visit } from "@/lib/visit";
+import { SKIP_COOKIE, visit } from "@/lib/visit";
 import { Opening } from "./opening";
 import type { Stage } from "./scene";
 
@@ -48,7 +48,7 @@ export function HeroStage({ opening = false, children }: { opening?: boolean; ch
     };
     const press = layer?.nextElementSibling;
     if (layer) {
-      document.cookie = `${OPENING_COOKIE}=1; path=/; max-age=31536000; samesite=lax`;
+      layer.dataset.ready = "";
       if (now === Infinity) timers.push(setTimeout(() => setPlaying(false)));
       press?.addEventListener("pointerdown", skip);
       addEventListener("keydown", skip);
@@ -115,6 +115,17 @@ export function HeroStage({ opening = false, children }: { opening?: boolean; ch
       element?.removeEventListener("webglcontextlost", lost);
       element?.removeEventListener("webglcontextrestored", update);
       stop();
+    };
+  }, []);
+  // The server cannot see how far down the page is, so it is told in a cookie before a reload can happen.
+  useEffect(() => {
+    const note = (down: boolean) => { document.cookie = `${SKIP_COOKIE}=1; path=/; samesite=lax${down ? "" : "; max-age=0"}`; };
+    const scrolled = () => note(scrollY > 80);
+    scrolled();
+    addEventListener("scroll", scrolled, { passive: true });
+    return () => {
+      removeEventListener("scroll", scrolled);
+      note(false);
     };
   }, []);
   // The film has ended and its logo is gone: the one on the stage may move from here.
