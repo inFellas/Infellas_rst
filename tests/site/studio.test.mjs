@@ -9,7 +9,7 @@ after(() => browser.close());
 
 for (const [locale, width] of [["tr-TR", 320], ["en-US", 1280]]) test(`idea studio, ${locale}, ${width} px`, async () => {
   const page = await browser.newPage({ baseURL, locale, viewport:{ width, height:820 }, reducedMotion:"reduce" });
-  if (locale === "tr-TR") await page.context().addCookies([{ name: "lang", value: "tr", url: baseURL }]);
+  await page.context().addCookies([{ name: "lang", value: locale.slice(0, 2), url: baseURL }]);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/fikir-atolyesi/");

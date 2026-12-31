@@ -8,6 +8,7 @@ after(() => browser.close());
 
 test("language wave", async () => {
   const page = await browser.newPage({ locale: "en-US", viewport: { width: 1366, height: 1024 } });
+  await page.context().addCookies([{ name: "lang", value: "en", url: BASE }]);
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   // Exercise the non-WebGL path without disabling the language wave.
