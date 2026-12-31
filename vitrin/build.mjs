@@ -31,7 +31,7 @@ await cp("src/app/icon.svg", `${out}/icon.svg`);
 await mkdir(`${out}/fonts`, { recursive: true });
 await cp("src/fonts/infellas-sans.woff2", `${out}/fonts/infellas-sans.woff2`);
 await writeFile(`${out}/index.html`, `<!doctype html>
-<html lang="en">
+<html lang="tr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -10,7 +10,7 @@ const COPY = {
 };
 
 function Showcase() {
-  const [lang, setLang] = useState<keyof typeof COPY>("en");
+  const [lang, setLang] = useState<keyof typeof COPY>("tr");
   const t = COPY[lang], next = lang === "en" ? "tr" : "en";
   return (
     <main>

@@ -8,7 +8,7 @@ after(() => browser.close());
 
 for (const locale of ["tr-TR", "en-US"]) test(`quick search and saved searches, ${locale}`, async () => {
   const page = await browser.newPage({ baseURL, locale });
-  if (locale === "tr-TR") await page.context().addCookies([{ name: "lang", value: "tr", url: baseURL }]);
+  await page.context().addCookies([{ name: "lang", value: locale.slice(0, 2), url: baseURL }]);
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
   await page.goto("/", { waitUntil: "domcontentloaded" });
